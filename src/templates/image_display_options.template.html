@@ -22,6 +22,13 @@
 
             <img src="<%= projectionIconUrl %>" />
         </button>
+        <% if (z_projection && any_zarr) { %>
+        <select class="form-select form-select-sm proj-max-size" title="Max resolution (px) used to compute the projection">
+            <% _.each([['', 'Auto'], [256, '256'], [512, '512'], [1024, '1024'], [2048, '2048']], function(o) { %>
+            <option value="<%= o[0] %>" <% if (o[0] == proj_max_size) { %>selected<% } %>><%= o[1] %></option>
+            <% }) %>
+        </select>
+        <% } %>
     </div>
     <div class="flipping">
         <button type="button" class="btn btn-group btn-outline-secondary btn-sm flipping_vertical" title="Flipping Vertical">

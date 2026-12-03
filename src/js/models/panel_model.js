@@ -1044,10 +1044,17 @@
                     rect.width = length;
                     rect.height = length;
                 }
+            } else if (this.get('z_projection')) {
+                // Projections read every Z plane: only fetch the resolution the panel shows, going up as it is zoomed
+                targetSize = targetSize * this.get('zoom') / 100;
             } else {
                 // Since we render the whole plane every time (no 'rect' here), caching will prevent reloading on pan/zoom.
                 // as long as targetSize doesn't change. So we can afford to render at higher resolution...
                 targetSize = Math.max(targetSize, 2000);
+            }
+            // User-chosen cap on projection resolution (null = auto)
+            if (this.get('z_projection') && this.get('proj_max_size')) {
+                targetSize = Math.min(targetSize, this.get('proj_max_size'));
             }
             return renderZarrToSrc(this.get('imageId'), this.get('zarr'), this.get('theZ'), this.get('theT'), this.get('channels'), rect, targetSize,
                 this.get('z_projection') ? {start: this.get('z_start'), end: this.get('z_end')} : null);

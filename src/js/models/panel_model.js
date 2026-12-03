@@ -1049,7 +1049,8 @@
                 // as long as targetSize doesn't change. So we can afford to render at higher resolution...
                 targetSize = Math.max(targetSize, 2000);
             }
-            return renderZarrToSrc(this.get('imageId'), this.get('zarr'), this.get('theZ'), this.get('theT'), this.get('channels'), rect, targetSize);
+            return renderZarrToSrc(this.get('imageId'), this.get('zarr'), this.get('theZ'), this.get('theT'), this.get('channels'), rect, targetSize,
+                this.get('z_projection') ? {start: this.get('z_start'), end: this.get('z_end')} : null);
         },
 
         get_img_src: async function(force_no_padding) {

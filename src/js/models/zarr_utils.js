@@ -279,7 +279,7 @@ function dtypeToPixelsType(dtype) {
   return dt;
 };
 
-export async function renderZarrToSrc(source, attrs, theZ, theT, channels, rect, targetSize=500) {
+export async function renderZarrToSrc(source, attrs, theZ, theT, channels, rect, targetSize=500, zProjection=null) {
   let paths = attrs.multiscales[0].datasets.map((d) => d.path);
   // for v0.3 each axes is a string, for v0.4+ it is an object
   let axes = attrs.multiscales[0].axes?.map((a) => a.name || a);
@@ -331,6 +331,11 @@ export async function renderZarrToSrc(source, attrs, theZ, theT, channels, rect,
   let sizeZ = zarrays[paths[0]].shape[axes.indexOf("z")];
   let cropZ = zarrays[path].shape[axes.indexOf("z")];
   theZ = Math.floor(theZ *cropZ / sizeZ);
+  // zProjection: {start, end} in full-res Z (inclusive), or null
+  let zRange = zProjection && [
+    Math.floor(zProjection.start * cropZ / sizeZ),
+    Math.floor(zProjection.end * cropZ / sizeZ) + 1,
+  ];
 
   // We can create canvas of the size of the array_rect
   const canvas = document.createElement("canvas");
@@ -368,7 +373,7 @@ export async function renderZarrToSrc(source, attrs, theZ, theT, channels, rect,
       activeChIndicies.push(index);
       colors.push(hexToRGB(ch.color));
       minMaxValues.push([ch.window.start, ch.window.end]);
-      luts.push(ch.color.endsWith(".lut") ? omezarr.getLutRgb(ch.color) : undefined);
+      luts.push(ch.color.endsWith(".lut") ? [...omezarr.getLutRgb(ch.color)] : undefined);
       inverteds.push(ch.reverseIntensity);
     }
   });
@@ -417,6 +422,10 @@ export async function renderZarrToSrc(source, attrs, theZ, theT, channels, rect,
       }
       // z: TODO: handle case where lower resolution is downsampled in Z
       if (axes[index] == "z") {
+        if (zRange) {
+          sliceKey.push(`${zRange[0]}:${zRange[1]}`);
+          return slice(zRange[0], zRange[1]);
+        }
         sliceKey.push("" + theZ);
         return theZ;
       }
@@ -448,6 +457,8 @@ export async function renderZarrToSrc(source, attrs, theZ, theT, channels, rect,
     // "pending" flag to avoid duplicate loads
     ZARR_DATA_CACHE[cacheKey] = "pending";
     return zarr.get(arr, slices).then((data) => {
+      // c and t are indexed out, so z is the leading dim of a [z, y, x] chunk
+      if (zRange) data = omezarr.projectChunk(data, 0, "max");
       ZARR_DATA_CACHE[cacheKey] = data;
       return data;
     });

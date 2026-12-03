@@ -2,6 +2,7 @@ import * as zarr from "zarrita";
 import * as omezarr from "ome-zarr.js";
 import { slice } from "zarrita";
 import _ from 'underscore';
+import { autoBoost } from "./auto_boost.js";
 import { getJson, FILE_NOT_FOUND } from "../views/util.js";
 
 const ZARRITA_ARRAY_CACHE = {};
@@ -302,7 +303,7 @@ function dtypeToPixelsType(dtype) {
   return dt;
 };
 
-export async function renderZarrToSrc(source, attrs, theZ, theT, channels, rect, targetSize=500, zProjection=null) {
+export async function renderZarrToSrc(source, attrs, theZ, theT, channels, rect, targetSize=500, zProjection=null, autoBoostOn=false) {
   let paths = attrs.multiscales[0].datasets.map((d) => d.path);
   // for v0.3 each axes is a string, for v0.4+ it is an object
   let axes = attrs.multiscales[0].axes?.map((a) => a.name || a);
@@ -499,6 +500,7 @@ export async function renderZarrToSrc(source, attrs, theZ, theT, channels, rect,
     inverteds
   );
   console.log("renderChunks took", new Date().getTime() - start, "ms");
+  if (autoBoostOn) autoBoost(rbgData);
 
   let chunk_width = ndChunks[0].shape.at(-1);
   let chunk_height = ndChunks[0].shape.at(-2);

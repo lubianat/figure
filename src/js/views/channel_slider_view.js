@@ -36,6 +36,7 @@ var ChannelSliderView = Backbone.View.extend({
         "mousemove .ch_start_slider": "start_slider_mousemove",
         "mousemove .ch_end_slider": "end_slider_mousemove",
         "change #hiloCheckbox": "handle_hilo_checkbox",
+        "change #autoBoostCheckbox": "handle_auto_boost",
     },
 
     start_slider_mousemove: function(event) {
@@ -305,6 +306,10 @@ var ChannelSliderView = Backbone.View.extend({
         })
     },
 
+    handle_auto_boost: function(event) {
+        this.models.forEach(m => m.save('auto_boost', event.target.checked));
+    },
+
     loadCheckboxState: function() {
         var checkbox = this.$("#hiloCheckbox")[0];
         this.models.forEach(function(m) {
@@ -439,7 +444,10 @@ var ChannelSliderView = Backbone.View.extend({
 
             }.bind(this));
             // Append the checkbox template
-            var checkboxHtml = this.checkboxTemplate();
+            var checkboxHtml = this.checkboxTemplate({
+                any_zarr: this.models.any(m => m.get('zarr')),
+                auto_boost: this.models.any(m => m.get('auto_boost')),
+            });
             this.$el.append(checkboxHtml);
             // Load checkbox state after rendering
             this.loadCheckboxState();

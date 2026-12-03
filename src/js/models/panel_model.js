@@ -1057,7 +1057,7 @@
                 targetSize = Math.min(targetSize, this.get('proj_max_size'));
             }
             return renderZarrToSrc(this.get('imageId'), this.get('zarr'), this.get('theZ'), this.get('theT'), this.get('channels'), rect, targetSize,
-                this.get('z_projection') ? {start: this.get('z_start'), end: this.get('z_end')} : null);
+                this.get('z_projection') ? {start: this.get('z_start'), end: this.get('z_end'), type: this.get('z_projection_type')} : null);
         },
 
         get_img_src: async function(force_no_padding) {

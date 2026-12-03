@@ -1405,7 +1405,7 @@
             this.models = opts.models;
             var self = this;
             this.models.forEach(function(m){
-                self.listenTo(m, 'change:channels change:z_projection change:proj_max_size', self.render);
+                self.listenTo(m, 'change:channels change:z_projection change:proj_max_size change:z_projection_type', self.render);
                 self.listenTo(m, 'change:vertical_flip change:horizontal_flip', self.loadButtonState);
             });
         },
@@ -1414,6 +1414,7 @@
             "click .show-rotation": "show_rotation",
             "click .z-projection": "z_projection",
             "change .proj-max-size": "set_proj_max_size",
+            "change .proj-type": "set_proj_type",
             "click .flipping_vertical": "flipping_vertical",
             "click .flipping_horizontal": "flipping_horizontal",
             "input .rotation-slider": "rotation_input",
@@ -1510,6 +1511,10 @@
             });
         },
 
+        set_proj_type: function(e) {
+            this.models.forEach(m => m.save('z_projection_type', e.target.value));
+        },
+
         set_proj_max_size: function(e) {
             const size = parseInt(e.target.value) || null;
             this.models.forEach(m => m.save('proj_max_size', size));
@@ -1548,6 +1553,8 @@
                 let proj_bytes_exceeded = projection_bytes_exceeded.some(b => b);
                 // '' (auto) unless every panel shares the same cap
                 let proj_max_size = _.uniq(this.models.map(m => m.get('proj_max_size') || '')).length === 1 ? (this.models.first().get('proj_max_size') || '') : '';
+                let proj_types = _.uniq(this.models.map(m => m.get('z_projection_type') || 'max'));
+                let proj_type = proj_types.length === 1 ? proj_types[0] : '';
                 let any_zarr = this.models.any(m => m.get('zarr'));
                 var avg_rotation = sum_rotation / this.models.length;
                 if (avg_rotation === max_rotation) {
@@ -1569,7 +1576,7 @@
                     projectionIconUrl,
                     'z_projection_disabled': z_projection_disabled,
                     'rotation': rotation,
-                    proj_max_size, any_zarr,
+                    proj_max_size, any_zarr, proj_type,
                     'z_projection': z_projection});
                 this.$el.html(html);
             }

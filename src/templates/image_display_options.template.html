@@ -23,6 +23,13 @@
             <img src="<%= projectionIconUrl %>" />
         </button>
         <% if (z_projection && any_zarr) { %>
+        <%/* ponytail: Zarr only; OMERO panels are rendered server-side, intmax only */%>
+        <select class="form-select form-select-sm proj-type" title="Projection type (Zarr images)">
+            <% if (!proj_type) { %><option value="" selected>-</option><% } %>
+            <% _.each(['max', 'mean', 'sum', 'focus'], function(t) { %>
+            <option value="<%= t %>" <% if (t == proj_type) { %>selected<% } %>><%= t[0].toUpperCase() + t.slice(1) %></option>
+            <% }) %>
+        </select>
         <select class="form-select form-select-sm proj-max-size" title="Max resolution (px) used to compute the projection">
             <% _.each([['', 'Auto'], [256, '256'], [512, '512'], [1024, '1024'], [2048, '2048']], function(o) { %>
             <option value="<%= o[0] %>" <% if (o[0] == proj_max_size) { %>selected<% } %>><%= o[1] %></option>

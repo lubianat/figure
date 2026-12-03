@@ -331,7 +331,7 @@ export async function renderZarrToSrc(source, attrs, theZ, theT, channels, rect,
   let sizeZ = zarrays[paths[0]].shape[axes.indexOf("z")];
   let cropZ = zarrays[path].shape[axes.indexOf("z")];
   theZ = Math.floor(theZ *cropZ / sizeZ);
-  // zProjection: {start, end} in full-res Z (inclusive), or null
+  // zProjection: {start, end, type} in full-res Z (inclusive), or null
   let zRange = zProjection && [
     Math.floor(zProjection.start * cropZ / sizeZ),
     Math.floor(zProjection.end * cropZ / sizeZ) + 1,
@@ -423,7 +423,7 @@ export async function renderZarrToSrc(source, attrs, theZ, theT, channels, rect,
       // z: TODO: handle case where lower resolution is downsampled in Z
       if (axes[index] == "z") {
         if (zRange) {
-          sliceKey.push(`${zRange[0]}:${zRange[1]}`);
+          sliceKey.push(`${zRange[0]}:${zRange[1]}:${zProjection.type || "max"}`);
           return slice(zRange[0], zRange[1]);
         }
         sliceKey.push("" + theZ);
@@ -458,7 +458,7 @@ export async function renderZarrToSrc(source, attrs, theZ, theT, channels, rect,
     ZARR_DATA_CACHE[cacheKey] = "pending";
     return zarr.get(arr, slices).then((data) => {
       // c and t are indexed out, so z is the leading dim of a [z, y, x] chunk
-      if (zRange) data = omezarr.projectChunk(data, 0, "max");
+      if (zRange) data = omezarr.projectChunk(data, 0, zProjection.type || "max");
       ZARR_DATA_CACHE[cacheKey] = data;
       return data;
     });

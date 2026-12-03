@@ -8,6 +8,7 @@
     import $ from "jquery";
     import Sortable from 'sortablejs';
     import { Dropdown } from 'bootstrap';
+    import { commonsFileName } from "../models/commons";
 
     import {figureConfirmDialog, showModal, rotatePoint, getRandomId} from "./util";
     import FigureColorPicker from "../views/colorpicker";
@@ -51,7 +52,8 @@
                 const url = await new Promise((resolve, reject) => m.trigger('export_png', resolve, reject));
                 const a = document.createElement("a");
                 a.href = url;
-                a.download = (m.get('name') || "panel").replace(/[\\/:*?"<>|]/g, "_") + ".png";
+                // BIA panels: same name the Commons upload page expects
+                a.download = commonsFileName(m.get('biad'), m.get('name') || "panel");
                 a.click();
             } catch (err) {
                 console.error(err);

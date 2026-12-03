@@ -7,6 +7,7 @@ import info_panel_template from '../../templates/info_panel.template.html?raw';
 import xywh_panel_template from '../../templates/xywh_panel.template.html?raw';
 
 import { OPEN_WITH, showModal } from "./util";
+import { licenseTemplate, openCommonsUpload } from "../models/commons";
 
 
 var InfoPanelView = Backbone.View.extend({
@@ -36,7 +37,13 @@ var InfoPanelView = Backbone.View.extend({
         "click .clear_dpi": "clear_dpi",
         "blur .xywh_form input": "handle_xywh",
         "keyup .xywh_form input": "handle_xywh",
-        "click .setAspectRatio": "lockAspectRatio"
+        "click .setAspectRatio": "lockAspectRatio",
+        "click .commons-upload": "commons_upload"
+    },
+
+    commons_upload: function() {
+        const m = this.models.first();
+        openCommonsUpload(m.get('biad'), m.get('name'));
     },
 
     handle_xywh: function(event) {
@@ -282,6 +289,7 @@ var InfoPanelView = Backbone.View.extend({
         json.setImageId = _.uniq(imageIds).length == 1;
 
         if (json) {
+            json.commons_ok = this.models.length === 1 && !!licenseTemplate(json.biad?.license?.uri);
             var html = this.template(json),
                 xywh_html = this.xywh_template(json);
             this.$el.html(html + xywh_html);

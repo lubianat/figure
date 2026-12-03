@@ -67,6 +67,14 @@
                     <% if (b.links.download) { %><a target="_blank" href="<%- b.links.download %>"><%- b.file_path.join(", ") %></a>
                     <% } else { %><%- b.file_path.join(", ") %><% } %></small></div>
                 <% } %>
+                <% if (obj.commons_ok) { %>
+                <div class="col-sm-12" style="margin: 4px 0">
+                    <button type="button" class="btn btn-outline-secondary btn-sm commons-upload"
+                        title="Opens a prefilled Wikimedia Commons upload page. Attach the PNG from the Export tab (same filename).">
+                        Upload to Commons
+                    </button>
+                </div>
+                <% } %>
                 <% if (b.file_list_row) { %>
                 <div class="col-sm-12"><details><summary><small>File list row</small></summary>
                     <table class="table table-condensed"><tbody>

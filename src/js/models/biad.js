@@ -37,6 +37,22 @@ async function fromBioStudies(accession) {
   };
 }
 
+// "First Last, First Last, First Last, ''et al.''" from the study's author list (names only).
+export async function fetchStudyAuthors(accession) {
+  const s = await getJson(BIOSTUDIES_STUDY + accession);
+  const names = [];
+  const walk = (x) => (x || []).forEach((e) => {
+    if (Array.isArray(e)) return walk(e);
+    if ((e.type || "").toLowerCase() === "author") {
+      const n = e.attributes?.find((a) => a.name === "Name")?.value;
+      if (n) names.push(n);
+    }
+    walk(e.subsections);
+  });
+  walk(s.section?.subsections);
+  return names.length > 3 ? names.slice(0, 3).join(", ") + ", ''et al.''" : names.join(", ");
+}
+
 // Returns a plain object (stored on the panel JSON) or null for non-BIA URLs.
 export async function fetchBiadMetadata(url) {
   const ids = parseBiadUrl(url);

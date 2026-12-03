@@ -875,7 +875,7 @@
             let sizeC = this.get("channels").length;
             let sizeXYZ = this.get('orig_width') * this.get('orig_height') * this.get('sizeZ');
             let total_bytes = bytes_per_pixel * sizeC * sizeXYZ;
-            return total_bytes > MAX_PROJECTION_BYTES;
+            return total_bytes > (this.get('zarr') ? MAX_PROJECTION_BYTES_ZARR : MAX_PROJECTION_BYTES);
         },
 
         isMaxProjectionExceeded: function() {

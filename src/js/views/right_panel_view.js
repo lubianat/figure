@@ -1571,7 +1571,7 @@
                 const z_projection_disabled = ((sum_sizeZ === this.models.length) || anyBig);
 
                 html = this.template({
-                    max_projection_bytes: MAX_PROJECTION_BYTES,
+                    max_projection_bytes: any_zarr ? MAX_PROJECTION_BYTES_ZARR : MAX_PROJECTION_BYTES,
                     proj_bytes_exceeded: proj_bytes_exceeded,
                     projectionIconUrl,
                     'z_projection_disabled': z_projection_disabled,

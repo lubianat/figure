@@ -44,6 +44,8 @@
       // Images larger than this are 'big' tiled images
       const MAX_PLANE_SIZE = 10188864;
       const MAX_PROJECTION_BYTES = 1024 * 1024 * 256;
+      // Zarr projections run in the browser at a chosen resolution, so OMERO's server limit doesn't apply
+      const MAX_PROJECTION_BYTES_ZARR = 1024 * 1024 * 1024;
 
       // Max active channels for multi-channel images
       const MAX_ACTIVE_CHANNELS = 10;

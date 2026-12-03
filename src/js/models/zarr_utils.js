@@ -7,6 +7,29 @@ import { getJson, FILE_NOT_FOUND } from "../views/util.js";
 const ZARRITA_ARRAY_CACHE = {};
 const ZARR_DATA_CACHE = {};
 
+// Raw store reads (shard indexes + chunk bytes), shared across renders, so changing Z
+// or projection re-decodes chunks already downloaded instead of fetching them again.
+// ponytail: FIFO by entry count; byte-size LRU if memory bites
+const READ_CACHE = new Map();
+const READ_CACHE_MAX = 500;
+function cachedStore(url) {
+  const store = new zarr.FetchStore(url);
+  for (const fn of ["get", "getRange"]) {
+    const orig = store[fn].bind(store);
+    store[fn] = (...args) => {
+      const key = url + JSON.stringify(args);
+      if (!READ_CACHE.has(key)) {
+        const p = orig(...args);
+        p.catch(() => READ_CACHE.delete(key)); // don't cache failures
+        READ_CACHE.set(key, p);
+        if (READ_CACHE.size > READ_CACHE_MAX) READ_CACHE.delete(READ_CACHE.keys().next().value);
+      }
+      return READ_CACHE.get(key);
+    };
+  }
+  return store;
+}
+
 export async function loadZarrForPanel(zarrUrl) {
 
   // first check if we have a zarr image...
@@ -354,7 +377,7 @@ export async function renderZarrToSrc(source, attrs, theZ, theT, channels, rect,
   if (ZARRITA_ARRAY_CACHE[storeArrayPath]) {
     arr = ZARRITA_ARRAY_CACHE[storeArrayPath];
   } else {
-    let store = new zarr.FetchStore(source + "/" + path);
+    let store = cachedStore(source + "/" + path);
     arr = await zarr.open(store, { kind: "array" });
     ZARRITA_ARRAY_CACHE[storeArrayPath] = arr;
   }

@@ -148,7 +148,7 @@ export async function loadZarrForPanel(zarrUrl) {
   }
   // placeholder minmax values
   let minMaxs = _.range(sizeC).map((idx) => [0, 255]);
-  let minMaxProvided = chs && chs.every((ch) => ch.window && ch.window.min != undefined && ch.window.max != undefined);
+  let minMaxProvided = chs && chs.every((ch) => ch.window && ch.window.min != undefined && ch.window.max > ch.window.min);
   if (!minMaxProvided) {
     // load smallest array to get min/max values for every channel
     let slices = omezarr.getSlices(_.range(sizeC), arr.shape, axesNames, indices, shape);
@@ -395,7 +395,9 @@ export async function renderZarrToSrc(source, attrs, theZ, theT, channels, rect,
     if (ch.active) {
       activeChIndicies.push(index);
       colors.push(hexToRGB(ch.color));
-      minMaxValues.push([ch.window.start, ch.window.end]);
+      // an empty range (start == end) divides by zero in the LUT lookup and crashes rendering
+      let start = Number(ch.window.start), end = Number(ch.window.end);
+      minMaxValues.push([start, end > start ? end : start + 1]);
       luts.push(ch.color.endsWith(".lut") ? [...omezarr.getLutRgb(ch.color)] : undefined);
       inverteds.push(ch.reverseIntensity);
     }

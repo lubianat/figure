@@ -7,6 +7,7 @@
     import _ from "underscore";
     import $ from "jquery";
     import Sortable from 'sortablejs';
+    import { Dropdown } from 'bootstrap';
 
     import {figureConfirmDialog, showModal, rotatePoint, getRandomId} from "./util";
     import FigureColorPicker from "../views/colorpicker";
@@ -1405,16 +1406,15 @@
             this.models = opts.models;
             var self = this;
             this.models.forEach(function(m){
-                self.listenTo(m, 'change:channels change:z_projection change:proj_max_size change:z_projection_type', self.render);
+                self.listenTo(m, 'change:channels change:z_projection change:proj_max_size change:z_projection_type change:z_start change:z_end', self.render);
                 self.listenTo(m, 'change:vertical_flip change:horizontal_flip', self.loadButtonState);
             });
         },
 
         events: {
             "click .show-rotation": "show_rotation",
-            "click .z-projection": "z_projection",
-            "change .proj-max-size": "set_proj_max_size",
-            "change .proj-type": "set_proj_type",
+            "click .proj-apply": "apply_projection",
+            "input .proj-z-start, .proj-z-end": "show_proj_z_range",
             "click .flipping_vertical": "flipping_vertical",
             "click .flipping_horizontal": "flipping_horizontal",
             "input .rotation-slider": "rotation_input",
@@ -1497,27 +1497,29 @@
             });
         },
 
-        z_projection:function(e) {
-            // 'flat' means that some panels have z_projection on, some off
-            var flat = $(e.currentTarget).hasClass('ch-btn-flat');
-            this.models.forEach(function(m){
-                var p;
-                if (flat) {
-                    p = true;
-                } else {
-                    p = !m.get('z_projection');
+        // Apply all options from the projection dropdown at once
+        apply_projection: function() {
+            Dropdown.getOrCreateInstance(this.$('.z-projection-toggle')[0]).hide();
+            const enabled = this.$('.proj-enabled').prop('checked');
+            const type = this.$('.proj-type').val();
+            const size = this.$('.proj-max-size').val();
+            let z_start = parseInt(this.$('.proj-z-start').val()),
+                z_end = parseInt(this.$('.proj-z-end').val());
+            if (z_start > z_end) [z_start, z_end] = [z_end, z_start];
+            this.models.forEach(m => {
+                if (type) m.set('z_projection_type', type);
+                if (size !== undefined) m.set('proj_max_size', parseInt(size) || null);
+                m.set_z_projection(enabled);
+                if (enabled && !isNaN(z_start)) {
+                    const maxZ = m.get('sizeZ') - 1;
+                    m.set({z_start: Math.min(z_start, maxZ), z_end: Math.min(z_end, maxZ)});
                 }
-                m.set_z_projection(p);
             });
         },
 
-        set_proj_type: function(e) {
-            this.models.forEach(m => m.save('z_projection_type', e.target.value));
-        },
-
-        set_proj_max_size: function(e) {
-            const size = parseInt(e.target.value) || null;
-            this.models.forEach(m => m.save('proj_max_size', size));
+        show_proj_z_range: function() {
+            this.$('.proj-z-start-val').text(parseInt(this.$('.proj-z-start').val()) + 1);
+            this.$('.proj-z-end-val').text(parseInt(this.$('.proj-z-end').val()) + 1);
         },
 
         show_rotation: function(e) {
@@ -1555,6 +1557,7 @@
                 let proj_max_size = _.uniq(this.models.map(m => m.get('proj_max_size') || '')).length === 1 ? (this.models.first().get('proj_max_size') || '') : '';
                 let proj_types = _.uniq(this.models.map(m => m.get('z_projection_type') || 'max'));
                 let proj_type = proj_types.length === 1 ? proj_types[0] : '';
+                let first = this.models.first();
                 let any_zarr = this.models.any(m => m.get('zarr'));
                 var avg_rotation = sum_rotation / this.models.length;
                 if (avg_rotation === max_rotation) {
@@ -1577,6 +1580,12 @@
                     'z_projection_disabled': z_projection_disabled,
                     'rotation': rotation,
                     proj_max_size, any_zarr, proj_type,
+                    // Z range of the first panel; capped to the smallest sizeZ of the selection
+                    proj_sizeZ: _.min(this.models.map(m => m.get('sizeZ'))),
+                    // Projection off: offer the whole stack (focus/max need it; OMERO's default of
+                    // theZ +/- 2 only covers 5 planes). On: the current range.
+                    proj_z_start: z_projection ? first.get('z_start') : 0,
+                    proj_z_end: z_projection ? first.get('z_end') : first.get('sizeZ') - 1,
                     'z_projection': z_projection});
                 this.$el.html(html);
             }

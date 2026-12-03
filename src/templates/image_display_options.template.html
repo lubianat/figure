@@ -12,16 +12,51 @@
         </button>
 
     </div>
-    <div class="btn-group image-display-options"
-         title="Maximum intensity Z-projection <% if (proj_bytes_exceeded) { print('exceeds MAX_PROJECTION_BYTES: ' + max_projection_bytes ) }
-         else { %>(choose range with 2 handles on Z-slider)<% } %>">
-        <button type="button" class="btn btn-outline-secondary btn-sm z-projection
-                <% if(z_projection) { %>zp-btn-down<% } else if (typeof z_projection == 'boolean') { %><% } else { %>ch-btn-flat<% }%>"
-                <% if ((!z_projection && proj_bytes_exceeded) || z_projection_disabled) { %>disabled="disabled"<% } %>
-                >
-
+    <div class="btn-group image-display-options projection-options">
+        <% var proj_disabled = (!z_projection && proj_bytes_exceeded) || z_projection_disabled; %>
+        <button type="button" class="btn btn-outline-secondary btn-sm z-projection z-projection-toggle
+                <% if(z_projection) { %>zp-btn-down<% } else if (typeof z_projection != 'boolean') { %>ch-btn-flat<% }%>"
+                data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"
+                title="Project<% if (proj_bytes_exceeded) { print(' exceeds MAX_PROJECTION_BYTES: ' + max_projection_bytes) } %>"
+                <% if (proj_disabled) { %>disabled="disabled"<% } %>>
             <img src="<%= projectionIconUrl %>" />
         </button>
+        <div class="dropdown-menu p-2" style="min-width: 200px; font-size: 12px">
+            <label class="d-block mb-1" style="font-weight: bold">
+                <input class="proj-enabled" type="checkbox" style="display: inline-block; margin-right: 6px"
+                    <% if (z_projection) { %>checked<% } %>>Project Z
+            </label>
+            <% if (proj_sizeZ > 1) { %>
+            <div>Z range: <span class="proj-z-start-val"><%= proj_z_start + 1 %></span> &ndash; <span class="proj-z-end-val"><%= proj_z_end + 1 %></span></div>
+            <%/* two ranges overlaid = one slider with 2 handles (figure.css makes ranges absolute; thumbs take pointer events) */%>
+            <div style="position: relative; height: 22px; margin-bottom: 4px">
+                <div style="position: absolute; top: 6px; left: 0; right: 0; height: 4px; background: #ccc; border-radius: 2px"></div>
+                <input type="range" class="proj-z-start" style="display: block; pointer-events: none" min="0" max="<%= proj_sizeZ - 1 %>" value="<%= proj_z_start %>">
+                <input type="range" class="proj-z-end" style="display: block; pointer-events: none" min="0" max="<%= proj_sizeZ - 1 %>" value="<%= proj_z_end %>">
+            </div>
+            <% } %>
+            <% if (any_zarr) { %>
+            <%/* ponytail: Zarr only; OMERO panels are rendered server-side, intmax only */%>
+            <label class="d-block mb-1">Type
+                <select class="form-select form-select-sm proj-type">
+                    <% if (!proj_type) { %><option value="" selected>-</option><% } %>
+                    <% _.each(['max', 'mean', 'sum', 'focus'], function(t) { %>
+                    <option value="<%= t %>" <% if (t == proj_type) { %>selected<% } %>><%= t[0].toUpperCase() + t.slice(1) %></option>
+                    <% }) %>
+                </select>
+            </label>
+            <label class="d-block" title="Max resolution (px) used to compute the projection. Auto follows panel size and zoom.">Resolution
+                <select class="form-select form-select-sm proj-max-size">
+                    <% _.each([['', 'Auto'], [256, '256'], [512, '512'], [1024, '1024'], [2048, '2048']], function(o) { %>
+                    <option value="<%= o[0] %>" <% if (o[0] == proj_max_size) { %>selected<% } %>><%= o[1] %></option>
+                    <% }) %>
+                </select>
+            </label>
+            <% } %>
+            <div class="mt-2 text-end">
+                <button type="button" class="btn btn-primary btn-sm proj-apply">Apply</button>
+            </div>
+        </div>
     </div>
     <div class="flipping">
         <button type="button" class="btn btn-group btn-outline-secondary btn-sm flipping_vertical" title="Flipping Vertical">
@@ -31,23 +66,3 @@
             <i class="bi bi-arrow-left-right"  style='font-size:14px'></i>
         </button>
     </div>
-<% if (any_zarr) { %>
-<%/* ponytail: Zarr only; OMERO panels are rendered server-side, intmax only */%>
-<div class="zarr-proj-options" style="clear: both; padding: 2px; font-size: 12px">
-    <label title="Projection type (Zarr images)">Projection
-        <select class="form-select form-select-sm proj-type" style="display: inline-block; width: auto">
-            <% if (!proj_type) { %><option value="" selected>-</option><% } %>
-            <% _.each(['max', 'mean', 'sum', 'focus'], function(t) { %>
-            <option value="<%= t %>" <% if (t == proj_type) { %>selected<% } %>><%= t[0].toUpperCase() + t.slice(1) %></option>
-            <% }) %>
-        </select>
-    </label>
-    <label title="Max resolution (px) used to compute the projection. Auto follows panel size and zoom.">Res
-        <select class="form-select form-select-sm proj-max-size" style="display: inline-block; width: auto">
-            <% _.each([['', 'Auto'], [256, '256'], [512, '512'], [1024, '1024'], [2048, '2048']], function(o) { %>
-            <option value="<%= o[0] %>" <% if (o[0] == proj_max_size) { %>selected<% } %>><%= o[1] %></option>
-            <% }) %>
-        </select>
-    </label>
-</div>
-<% } %>

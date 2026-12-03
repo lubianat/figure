@@ -4,6 +4,7 @@
     import $ from "jquery";
     import * as marked from "marked";
     import DOMPurify from 'dompurify';
+    import { toPng } from "html-to-image";
     import ShapeManager from "../shape_editor/shape_manager";
 
     import figure_panel_template from '../../templates/figure_panel.template.html?raw';
@@ -47,6 +48,8 @@
             this.listenTo(this.model, 'change:border', this.render_layout);
             // During drag or resize, model isn't updated, but we trigger 'drag'
             this.model.on('drag_resize', this.drag_resize, this);
+            // Export tab asks the view, since labels, scalebar and ROIs live in the DOM
+            this.listenTo(this.model, 'export_png', (resolve, reject) => this.export_png().then(resolve, reject));
 
             // Used for rendering labels against page_color background
             if (opts.page_color) {
@@ -78,6 +81,51 @@
                 this.render_shapes();
             }
             this.$el.addClass('dragging');
+        },
+
+        // PNG of this panel as drawn (labels, scalebar, ROIs), with the image swapped for
+        // its full-resolution render and everything scaled up to match.
+        export_png: async function() {
+            const m = this.model,
+                rect = m.getViewportAsRect(),
+                w = m.get('width'),
+                h = m.get('height');
+            const img = this.$img_panel[0],
+                oldSrc = img.getAttribute('src'),
+                oldStyle = img.getAttribute('style');
+            img.src = await m.get_zarr_full_res_src();
+            this.$img_panel.css({left: 0, top: 0, width: w, height: h});  // src is exactly the viewport now
+            await img.decode();
+            try {
+                // Labels can sit outside the panel: grow the capture box to every leaf element.
+                // ponytail: leaf bounding boxes; rotated vertical labels may be slightly loose
+                const box = this.el.getBoundingClientRect(),
+                    z = box.width / this.el.offsetWidth;   // canvas zoom
+                let x0 = box.left, y0 = box.top, x1 = box.right, y1 = box.bottom;
+                this.$el.find('*').each(function() {
+                    // only leaves with text: label/scalebar containers are larger than their content
+                    if (this.children.length || !this.textContent.trim()) return;
+                    // a Range measures the text itself, not its (often page-wide) block
+                    const range = document.createRange();
+                    range.selectNodeContents(this);
+                    const r = range.getBoundingClientRect();
+                    if (!r.width || !r.height) return;
+                    x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top);
+                    x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom);
+                });
+                return await toPng(this.el, {
+                    pixelRatio: rect.width / w,
+                    skipFonts: true,
+                    backgroundColor: '#' + (this.page_color || 'FFFFFF'),
+                    width: Math.ceil((x1 - x0) / z),
+                    height: Math.ceil((y1 - y0) / z),
+                    style: {left: '0', top: '0',
+                        transform: "none"},
+                });
+            } finally {
+                img.setAttribute('src', oldSrc);
+                img.setAttribute('style', oldStyle);
+            }
         },
 
         render_layout: function() {

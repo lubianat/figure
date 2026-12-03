@@ -43,13 +43,12 @@
             new RoisFormView({model: this.model});
         },
 
-        // ponytail: pixels only, no labels/scalebar/ROIs/rotation; draw them onto the canvas if needed.
-        // OMERO panels could use render_image_region later.
+        // ponytail: Zarr only; OMERO panels could use render_image_region later.
         export_panel_png: async function() {
             const m = this.model.getSelected().first();
             const $btn = $("#exportTab .export-panel-png").prop("disabled", true).text("Rendering...");
             try {
-                const url = await m.get_zarr_full_res_src();
+                const url = await new Promise((resolve, reject) => m.trigger('export_png', resolve, reject));
                 const a = document.createElement("a");
                 a.href = url;
                 a.download = (m.get('name') || "panel").replace(/[\\/:*?"<>|]/g, "_") + ".png";

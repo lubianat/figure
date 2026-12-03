@@ -38,6 +38,7 @@
     "bootstrap": "^5.2.0",
     "bootstrap-icons": "^1.11.0",
     "dompurify": "^3.4.13",
+    "html-to-image": "^1.11.13",
     "jquery": "^3.6.0",
     "jspdf": "^3.0.4",
     "marked": "^4.2.12",

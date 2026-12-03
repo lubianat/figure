@@ -1921,6 +1921,12 @@
               Labels
             </button>
           </li>
+          <li class="nav-item" role="presentation">
+            <button class="nav-link" id="export-tab" data-bs-toggle="tab" data-bs-target="#exportTab"
+              type="button" role="tab" aria-controls="exportTab" aria-selected="false">
+              Export
+            </button>
+          </li>
         </ul>
         <div class="tab-content" id="myTabContent">
           <div
@@ -1965,6 +1971,18 @@
                 <!-- button added by ZoomView render() -->
               </div>
             </div>
+          </div>
+
+          <!-- events for this pane handled by RightPanelView -->
+          <div class="tab-pane fade container" id="exportTab" role="tabpanel" aria-labelledby="export-tab" tabindex="0">
+            <h5 class="mt-2">Export panel</h5>
+            <button type="button" class="btn btn-primary btn-sm export-panel-png" disabled>
+              Download panel PNG (full resolution)
+            </button>
+            <p class="text-muted mt-2 export-panel-note" style="font-size: 12px">
+              The panel's current view (crop, Z/T, channels, projection) at native resolution.
+              Pixels only: no labels, scalebar or ROIs; rotation and flips not applied. Zarr images only.
+            </p>
           </div>
 
           <!-- events for this pane handled by LabelsPanelView -->

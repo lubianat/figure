@@ -39,11 +39,32 @@
 
             // this.render();
             new LabelsPanelView({model: this.model});
+            $("#exportTab").on("click", ".export-panel-png", () => this.export_panel_png());
             new RoisFormView({model: this.model});
+        },
+
+        // ponytail: pixels only, no labels/scalebar/ROIs/rotation; draw them onto the canvas if needed.
+        // OMERO panels could use render_image_region later.
+        export_panel_png: async function() {
+            const m = this.model.getSelected().first();
+            const $btn = $("#exportTab .export-panel-png").prop("disabled", true).text("Rendering...");
+            try {
+                const url = await m.get_zarr_full_res_src();
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = (m.get('name') || "panel").replace(/[\\/:*?"<>|]/g, "_") + ".png";
+                a.click();
+            } catch (err) {
+                console.error(err);
+                alert("Panel export failed: " + err);
+            } finally {
+                $btn.prop("disabled", false).text("Download panel PNG (full resolution)");
+            }
         },
 
         render: function() {
             var selected = this.model.getSelected();
+            $("#exportTab .export-panel-png").prop("disabled", !(selected.length === 1 && selected.first().get('zarr')));
 
             if (this.vp) {
                 this.vp.clear().remove();

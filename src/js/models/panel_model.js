@@ -1060,6 +1060,14 @@
                 this.get('z_projection') ? {start: this.get('z_start'), end: this.get('z_end'), type: this.get('z_projection_type')} : null);
         },
 
+        // PNG data URL of the panel's exact viewport at native (full) resolution. Zarr only.
+        get_zarr_full_res_src: function() {
+            const rect = this.getViewportAsRect();
+            return renderZarrToSrc(this.get('imageId'), this.get('zarr'), this.get('theZ'), this.get('theT'), this.get('channels'),
+                rect, Math.max(rect.width, rect.height),
+                this.get('z_projection') ? {start: this.get('z_start'), end: this.get('z_end'), type: this.get('z_projection_type')} : null);
+        },
+
         get_img_src: async function(force_no_padding) {
             // async function since zarr src is the rendered image data
             if (this.get("zarr")) {

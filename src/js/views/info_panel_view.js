@@ -244,6 +244,7 @@ var InfoPanelView = Backbone.View.extend({
                 json = this_json;
             } else {
                 json.name = title;
+                if (!_.isEqual(json.biad, this_json.biad)) json.biad = undefined;
                 // compare json summary so far with this Panel
                 var attrs = ["imageId", "orig_width", "orig_height", "sizeT", "sizeZ", "x", "y",
                              "width", "height", "dpi", "min_export_dpi", "max_export_dpi", "pixelsType"];

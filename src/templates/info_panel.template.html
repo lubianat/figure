@@ -49,6 +49,33 @@
                 </small></div>
                 <div class="col-sm-5"><small><strong>Pixels Type</strong>:</small></div>
                 <div class="col-sm-7"><small><%= pixelsType %></small></div>
+                <% if (obj.biad) { var b = obj.biad; %>
+                <div class="clearfix"></div>
+                <div class="col-sm-12" style="margin-top: 8px"><small><strong>BioImage Archive</strong></small></div>
+                <div class="col-sm-5"><small><strong>Study</strong>:</small></div>
+                <div class="col-sm-7"><small><a target="_blank" href="<%- b.links.study %>"><%- b.accession %></a>
+                    <% if (b.study_title) { %>: <%- b.study_title %><% } %></small></div>
+                <% if (b.license) { %>
+                <div class="col-sm-5"><small><strong>License</strong>:</small></div>
+                <div class="col-sm-7"><small><a target="_blank" href="<%- b.license.uri %>"><%- b.license.label %></a></small></div>
+                <% } %>
+                <div class="col-sm-5"><small><strong>DOI</strong>:</small></div>
+                <div class="col-sm-7"><small><a target="_blank" href="https://doi.org/<%- b.doi %>"><%- b.doi %></a></small></div>
+                <% if (b.file_path) { %>
+                <div class="col-sm-5"><small><strong>Source file</strong>:</small></div>
+                <div class="col-sm-7" style="word-break: break-all"><small>
+                    <% if (b.links.download) { %><a target="_blank" href="<%- b.links.download %>"><%- b.file_path.join(", ") %></a>
+                    <% } else { %><%- b.file_path.join(", ") %><% } %></small></div>
+                <% } %>
+                <% if (b.file_list_row) { %>
+                <div class="col-sm-12"><details><summary><small>File list row</small></summary>
+                    <table class="table table-condensed"><tbody>
+                    <% _.each(b.file_list_row, function(v, k) { %>
+                        <tr><td><small><%- k %></small></td><td style="word-break: break-word"><small><%- v %></small></td></tr>
+                    <% }) %>
+                    </tbody></table></details></div>
+                <% } %>
+                <% } %>
             </td></tr>
         </tbody>
     </table>

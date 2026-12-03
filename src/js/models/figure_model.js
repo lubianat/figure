@@ -12,6 +12,7 @@
         saveFigureToStorage,
         normalizeZProjectionBounds} from "../views/util";
     import { loadZarrForPanel } from "./zarr_utils";
+    import { fetchBiadMetadata } from "./biad";
 
     // Version of the json file we're saving.
     // This only needs to increment when we make breaking changes (not linked to release versions.)
@@ -622,6 +623,10 @@
             this.set('loading_count', this.get('loading_count') + 1);
 
             let panel_json = await loadZarrForPanel(zarrUrl);
+            if (!panel_json.Error) {
+                const biad = await fetchBiadMetadata(zarrUrl);
+                if (biad) panel_json.biad = biad;
+            }
             if (panel_json.Error) {
                 let zarrErr = panel_json.Error;
                 for (let fmt of ["bioformats2raw.layout", "OME-Zarr Plates"]) {

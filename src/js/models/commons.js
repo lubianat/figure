@@ -32,9 +32,18 @@ export function commonsWikitext(biad, authors) {
     `|author=${authors || "Authors of BioImage Archive study " + biad.accession}\n` +
     `|permission=Released under ${biad.license.label} in BioImage Archive study ${biad.accession}.\n` +
     "|other versions=\n" +
-    "}}\n\n" +
+    "}}\n" + fileListTable(biad.file_list_row) + "\n" +
     "=={{int:license-header}}==\n" +
     `${licenseTemplate(biad.license.uri)}\n`;
+}
+
+// The image's BIA file list row as a wikitable; values in <nowiki> so [[, {{, | and '' stay literal.
+export function fileListTable(row) {
+  const rows = Object.entries(row || {}).filter(([, v]) => v !== "" && v != null);
+  if (!rows.length) return "";
+  const cell = (v) => `<nowiki>${String(v).replace(/<\/nowiki>/gi, "")}</nowiki>`;
+  return "\n=== BioImage Archive file list ===\n{| class=\"wikitable\"\n! Field !! Value\n" +
+    rows.map(([k, v]) => `|-\n| ${cell(k)} || ${cell(v)}\n`).join("") + "|}\n";
 }
 
 export function commonsUploadUrl(biad, authors, fallbackName) {
@@ -42,6 +51,10 @@ export function commonsUploadUrl(biad, authors, fallbackName) {
     wpDestFile: commonsFileName(biad, fallbackName),
     wpUploadDescription: commonsWikitext(biad, authors),
   });
+  // Commons answers 414 past ~8 KB of URL: drop the file list table rather than fail
+  if (q.toString().length > 7800 && biad.file_list_row) {
+    return commonsUploadUrl({...biad, file_list_row: null}, authors, fallbackName);
+  }
   return `${UPLOAD}?${q}`;
 }
 

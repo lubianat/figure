@@ -1,6 +1,6 @@
 # Changelog: `biad-integration` prototype
 
-**This branch is a prototype. It is not an OME release.** It is aimed at BioImage Archive (BIA) OME-Zarr images.
+**This branch is a prototype. It is not an OME release.** It is aimed at BioImage Archive (BIA) OME-Zarr images, and also takes plain web images (Wikimedia Commons, iNaturalist, CORS-enabled JPG/PNG).
 
 It is built on:
 1. [ome/figure](https://github.com/ome/figure) `master` at `c23e9b4` (0.1.2.dev0);
@@ -13,10 +13,30 @@ Code changed by more than one entry appears once, in its final form.
 
 The branch needs the local [ome-zarr.js fork](https://github.com/lubianat/ome-zarr.js) (branch `volume_projections`), checked out as `../ome-zarr.js` (the `file:` dependency in `package.json`). That fork supplies `projectChunk`, `renderChunks` and `getLutRgb`. It replaces the `ome-zarr.js 0.0.22` that PR #12 depends on.
 
-## Open a Zarr image by URL
-Use upstream's existing `?image=` parameter, which accepts Zarr URLs and can be repeated, for example:
-`?image=https://…/image.ome.zarr`.
+## Open an image by URL
+Use upstream's existing `?image=` parameter, which can be repeated. It takes Zarr URLs and, since proto/0.6, Commons, iNaturalist and image URLs, for example:
+`?image=https://…/image.ome.zarr` or `?image=https://commons.wikimedia.org/wiki/File:…`.
 `?file=` stays for figure JSON only. An earlier version of this branch had `?file=` also open Zarr images; that was dropped.
+
+## proto/0.6-web-images
+
+### Web images
+Add them with `?image=`, the **Add Images** dialog, or the new **Add Image** button in the welcome dialog.
+- **Wikimedia Commons:** a file page (`commons.wikimedia.org/wiki/File:…`) or an `upload.wikimedia.org` URL, original or thumbnail.
+  - **Info tab:** title, author, date, description, licence and the usual credit line ("Author, licence, via Wikimedia Commons"), each with an ⊕ add-as-label button.
+  - **TIFF:** Commons' own JPEG rendering is used, so no TIFF decoder is needed.
+  - **Size:** images are loaded at up to 3000 px wide.
+- **iNaturalist:**
+  - **An observation URL** brings its photos, each with its own attribution and licence, plus the taxon, date and place. With several photos, a picker asks which ones to add; nothing is chosen by default for you.
+  - **All-rights-reserved photos** are shown in the picker but can't be picked: iNaturalist doesn't let other sites use them.
+  - **A photo URL** is used exactly as given and linked to its photo page. It has no credit line, because the public API can't look up a photo's observation.
+- **Any other JPG/PNG URL** works if its server allows cross-origin use (CORS), which export needs; otherwise a dialog explains why it was refused.
+- **Not yet:** TIFF from other hosts, because browsers can't decode TIFF. Web images have no pixel size, so no scalebar.
+
+### Groups
+- **A selected group** shows a "Group of N panels" banner and only the **Labels** and **Export** tabs; Info, Preview, ROIs, scalebar and colorbar stay per-panel. The Info tab's ⊕ buttons label single panels only.
+- **Group labels sit outside the members' own outside labels** (top, bottom, left, right, vertical) instead of printing over them, on screen, in the jsPDF and in PNGs. Left/right label widths are estimated from character counts.
+- **Fix:** the Edit menu's Group/Ungroup shortcuts no longer overlap the item names.
 
 ## proto/0.5-groups
 

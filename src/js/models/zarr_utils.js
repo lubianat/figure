@@ -303,7 +303,14 @@ function dtypeToPixelsType(dtype) {
   return dt;
 };
 
-export async function renderZarrToSrc(source, attrs, theZ, theT, channels, rect, targetSize=500, zProjection=null, autoBoostOn=false) {
+// Raw pixel data of each channel index in a region (for auto contrast): [y, x] typed arrays
+export async function zarrChannelData(source, attrs, theZ, theT, chIndices, rect, targetSize=512, zProjection=null) {
+  return (await loadZarrChunks(source, attrs, theZ, theT, chIndices, rect, targetSize, zProjection))?.ndChunks.map(c => c.data);
+}
+
+// Raw chunks (one [y, x] array per channel index, Z-projected if asked) for a region at about targetSize,
+// and where to paste them on a canvas of the region's size. Reads go through the chunk and data caches.
+async function loadZarrChunks(source, attrs, theZ, theT, activeChIndicies, rect, targetSize, zProjection) {
   let paths = attrs.multiscales[0].datasets.map((d) => d.path);
   // for v0.3 each axes is a string, for v0.4+ it is an object
   let axes = attrs.multiscales[0].axes?.map((a) => a.name || a);
@@ -361,16 +368,14 @@ export async function renderZarrToSrc(source, attrs, theZ, theT, channels, rect,
     Math.floor(zProjection.end * cropZ / sizeZ) + 1,
   ];
 
-  // We can create canvas of the size of the array_rect
-  const canvas = document.createElement("canvas");
-  canvas.width = array_rect.width;
-  canvas.height = array_rect.height;
+  // the canvas is the size of the requested array_rect (before clipping to the image)
+  const canvasSize = {width: array_rect.width, height: array_rect.height};
 
   if (!path) {
     console.error(
       `Lowest resolution too large for rendering: > ${targetSize} x ${targetSize}`
     );
-    return;
+    return null;
   }
 
   let storeArrayPath = source + "/" + path;
@@ -386,23 +391,6 @@ export async function renderZarrToSrc(source, attrs, theZ, theT, channels, rect,
   let chDim = axes.indexOf("c");
   let shape = zarrays[path].shape;
   let dims = shape.length;
-
-  let activeChIndicies = [];
-  let colors = [];
-  let minMaxValues = [];
-  let luts = [];
-  let inverteds = [];
-  channels.forEach((ch, index) => {
-    if (ch.active) {
-      activeChIndicies.push(index);
-      colors.push(hexToRGB(ch.color));
-      // an empty range (start == end) divides by zero in the LUT lookup and crashes rendering
-      let start = Number(ch.window.start), end = Number(ch.window.end);
-      minMaxValues.push([start, end > start ? end : start + 1]);
-      luts.push(ch.color.endsWith(".lut") ? [...omezarr.getLutRgb(ch.color)] : undefined);
-      inverteds.push(ch.reverseIntensity);
-    }
-  });
 
   // Need same logic as https://github.com/ome/omero-figure/blob/9cc36cde05bde4def7b62b07c2e9ae5f66712e96/omero_figure/views.py#L310
   // if we have a crop region outside the bounds of the image
@@ -490,7 +478,33 @@ export async function renderZarrToSrc(source, attrs, theZ, theT, channels, rect,
     });
   });
 
-  let ndChunks = await Promise.all(promises);
+  return {ndChunks: await Promise.all(promises), canvasSize, paste_x, paste_y};
+}
+
+export async function renderZarrToSrc(source, attrs, theZ, theT, channels, rect, targetSize=500, zProjection=null, autoBoostOn=false) {
+  let activeChIndicies = [];
+  let colors = [];
+  let minMaxValues = [];
+  let luts = [];
+  let inverteds = [];
+  channels.forEach((ch, index) => {
+    if (ch.active) {
+      activeChIndicies.push(index);
+      colors.push(hexToRGB(ch.color));
+      // an empty range (start == end) divides by zero in the LUT lookup and crashes rendering
+      let start = Number(ch.window.start), end = Number(ch.window.end);
+      minMaxValues.push([start, end > start ? end : start + 1]);
+      luts.push(ch.color.endsWith(".lut") ? [...omezarr.getLutRgb(ch.color)] : undefined);
+      inverteds.push(ch.reverseIntensity);
+    }
+  });
+
+  const loaded = await loadZarrChunks(source, attrs, theZ, theT, activeChIndicies, rect, targetSize, zProjection);
+  if (!loaded) return;
+  const {ndChunks, canvasSize, paste_x, paste_y} = loaded;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvasSize.width;
+  canvas.height = canvasSize.height;
   let start = new Date().getTime();
   let rbgData = omezarr.renderChunks(
     ndChunks,

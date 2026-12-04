@@ -3,7 +3,8 @@
     import _ from "underscore";
     import $ from "jquery";
     import { rotatePoint, figureConfirmDialog, normalizeZProjectionBounds } from "../views/util";
-    import {renderZarrToSrc} from "./zarr_utils";
+    import {renderZarrToSrc, zarrChannelData} from "./zarr_utils";
+    import {percentileWindow} from "./brightness";
 
     // Corresponds to css - allows us to calculate size of labels
     var LINE_HEIGHT = 1.43;
@@ -1131,7 +1132,10 @@
             return !this.get('web') && this.get('orig_width') * this.get('orig_height') > MAX_PLANE_SIZE;
         },
 
-        get_zarr_img_src: async function(force_no_padding, targetSize) {
+        // Region, resolution and projection a Zarr panel is rendered with (also used by auto contrast, to hit the cache)
+        zarr_view_params: function(force_no_padding) {
+            // use current size to choose resolution level...
+            let targetSize = Math.max(4 * Math.max(this.get('width'), this.get('height')), 500);
             var rect;
             if (this.is_big_image()) {
                 rect = this.getViewportAsRect();
@@ -1154,9 +1158,26 @@
             if (this.get('z_projection') && this.get('proj_max_size')) {
                 targetSize = Math.min(targetSize, this.get('proj_max_size'));
             }
+            const proj = this.get('z_projection') ? {start: this.get('z_start'), end: this.get('z_end'), type: this.get('z_projection_type')} : null;
+            return {rect, targetSize, proj};
+        },
+
+        get_zarr_img_src: async function(force_no_padding) {
+            const {rect, targetSize, proj} = this.zarr_view_params(force_no_padding);
             return renderZarrToSrc(this.get('imageId'), this.get('zarr'), this.get('theZ'), this.get('theT'), this.get('channels'), rect, targetSize,
-                this.get('z_projection') ? {start: this.get('z_start'), end: this.get('z_end'), type: this.get('z_projection_type')} : null,
-                this.get('auto_boost'));
+                proj, this.get('auto_boost'));
+        },
+
+        // Auto contrast (Zarr): each active channel's window from the pixels the panel is rendered from
+        // (current Z/T or projection). ponytail: whole rendered region, not just the part in view.
+        auto_contrast: async function() {
+            const chs = this.get('channels'),
+                idx = chs.map((c, i) => c.active ? i : -1).filter(i => i >= 0),
+                {rect, targetSize, proj} = this.zarr_view_params(),
+                data = idx.length && await zarrChannelData(this.get('imageId'), this.get('zarr'), this.get('theZ'), this.get('theT'),
+                    idx, rect, targetSize, proj);
+            if (!data) return;
+            this.save_channels(chs.map((c, i) => c.active ? {window: percentileWindow(c.window, data[idx.indexOf(i)])} : {}));
         },
 
         // PNG data URL of a region (default: the panel's exact viewport) at targetSize (default: native). Zarr only.
@@ -1173,10 +1194,7 @@
                 return urlToDataUrl(this.get("web").src);
             }
             if (this.get("zarr")) {
-                // use current size to choose resolution level...
-                let targetSize = 4 * Math.max(this.get('width'), this.get('height'));
-                targetSize = Math.max(targetSize, 500);
-                return this.get_zarr_img_src(force_no_padding, targetSize);
+                return this.get_zarr_img_src(force_no_padding);
             }
             var chs = this.get('channels');
             var cStrings = chs.map(function(c, i){

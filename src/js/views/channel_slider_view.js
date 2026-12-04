@@ -39,6 +39,7 @@ var ChannelSliderView = Backbone.View.extend({
         "change #hiloCheckbox": "handle_hilo_checkbox",
         "change #autoBoostCheckbox": "handle_auto_boost",
         "click .brightness": "handle_brightness",
+        "click .auto-contrast": function() { this.models.forEach(m => m.get('zarr') && m.auto_contrast()); },
     },
 
     start_slider_mousemove: function(event) {

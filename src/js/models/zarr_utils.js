@@ -3,6 +3,7 @@ import * as omezarr from "ome-zarr.js";
 import { slice } from "zarrita";
 import _ from 'underscore';
 import { autoBoost } from "./auto_boost.js";
+import { copyTile, cutTile } from "./tiles.js";
 import { getJson, FILE_NOT_FOUND } from "../views/util.js";
 
 const ZARRITA_ARRAY_CACHE = {};
@@ -310,7 +311,8 @@ export async function zarrChannelData(source, attrs, theZ, theT, chIndices, rect
 
 // Raw chunks (one [y, x] array per channel index, Z-projected if asked) for a region at about targetSize,
 // and where to paste them on a canvas of the region's size. Reads go through the chunk and data caches.
-async function loadZarrChunks(source, attrs, theZ, theT, activeChIndicies, rect, targetSize, zProjection) {
+// onTile({x, y, w, h, chunks, canvasSize}) is called per chunk-aligned tile as it arrives (canvas coords).
+async function loadZarrChunks(source, attrs, theZ, theT, activeChIndicies, rect, targetSize, zProjection, onTile) {
   let paths = attrs.multiscales[0].datasets.map((d) => d.path);
   // for v0.3 each axes is a string, for v0.4+ it is an object
   let axes = attrs.multiscales[0].axes?.map((a) => a.name || a);
@@ -417,44 +419,53 @@ async function loadZarrChunks(source, attrs, theZ, theT, activeChIndicies, rect,
     array_rect.height = size_y - array_rect.y;
   }
 
+  // Selection of one channel; x/y relative to array_rect (default: all of it)
+  const slicesFor = (chIndex, x = 0, y = 0, w = array_rect.width, h = array_rect.height) => shape.map((dimSize, index) => {
+    if (index == chDim) return chIndex;
+    if (axes[index] == "x") return slice(array_rect.x + x, array_rect.x + x + w);
+    if (axes[index] == "y") return slice(array_rect.y + y, array_rect.y + y + h);
+    // z: TODO: handle case where lower resolution is downsampled in Z
+    if (axes[index] == "z") return zRange ? slice(zRange[0], zRange[1]) : theZ;
+    if (axes[index] == "t") return theT;
+    return 0;
+  });
+  const keyOf = (chIndex) => `${source}/${path}/` + slicesFor(chIndex).map((sl, index) =>
+    axes[index] == "z" && zRange ? `${zRange[0]}:${zRange[1]}:${zProjection.type || "max"}` :
+    (sl !== null && typeof sl === "object") ? `${sl.start}:${sl.stop}` : "" + sl).join(",");
+  const project = (data) => zRange ? omezarr.projectChunk(data, 0, zProjection.type || "max") : data;
+
+  // Chunk-aligned tiles [x, y, w, h] covering array_rect (relative to it): each is drawn as soon as it arrives
+  const cw = arr.chunks[axes.indexOf("x")], chh = arr.chunks[axes.indexOf("y")];
+  const tiles = [];
+  for (let y0 = Math.floor(array_rect.y / chh) * chh; y0 < array_rect.y + array_rect.height; y0 += chh) {
+    for (let x0 = Math.floor(array_rect.x / cw) * cw; x0 < array_rect.x + array_rect.width; x0 += cw) {
+      const x = Math.max(x0, array_rect.x), y = Math.max(y0, array_rect.y);
+      tiles.push([x - array_rect.x, y - array_rect.y,
+        Math.min(x0 + cw, array_rect.x + array_rect.width) - x, Math.min(y0 + chh, array_rect.y + array_rect.height) - y]);
+    }
+  }
+  // Tile parts per channel; a tile goes to onTile once every channel has it
+  const parts = tiles.map(() => ({}));
+  const cachedFull = {};    // channels already in the cache: their tiles are cut from the full region
+  let progress = !!onTile;  // off if a channel is loading in another render (no data to draw with)
+  const tileReady = (ti, chIndex, chunk) => {
+    parts[ti][chIndex] = chunk;
+    if (!progress || activeChIndicies.some(c => !parts[ti][c] && !cachedFull[c])) return;
+    const [x, y, w, h] = tiles[ti];
+    onTile({x: paste_x + x, y: paste_y + y, w, h, canvasSize,
+      chunks: activeChIndicies.map(c => parts[ti][c] || cutTile(cachedFull[c], x, y, w, h))});
+  };
+
+  const W = array_rect.width, H = array_rect.height;
   let promises = activeChIndicies.map((chIndex) => {
-    let sliceKey = [];
-    let slices = shape.map((dimSize, index) => {
-      // channel
-      if (index == chDim) {
-        sliceKey.push("" + chIndex);
-        return chIndex;
-      }
-      // x and y - crop to rect
-      if (axes[index] == "x") {
-        sliceKey.push(`${array_rect.x}:${array_rect.x + array_rect.width}`);
-        return slice(array_rect.x, array_rect.x + array_rect.width);
-      }
-      if (axes[index] == "y") {
-        sliceKey.push(`${array_rect.y}:${array_rect.y + array_rect.height}`);
-        return slice(array_rect.y, array_rect.y + array_rect.height);
-      }
-      // z: TODO: handle case where lower resolution is downsampled in Z
-      if (axes[index] == "z") {
-        if (zRange) {
-          sliceKey.push(`${zRange[0]}:${zRange[1]}:${zProjection.type || "max"}`);
-          return slice(zRange[0], zRange[1]);
-        }
-        sliceKey.push("" + theZ);
-        return theZ;
-      }
-      if (axes[index] == "t") {
-        sliceKey.push("" + theT);
-        return theT;
-      }
-      return 0;
-    });
-    let cacheKey = `${source}/${path}/${sliceKey.join(",")}`;
+    let cacheKey = keyOf(chIndex);
     // If we have requested slice in cache, return that instead of loading chunks...
     if (ZARR_DATA_CACHE[cacheKey]) {
       if (ZARR_DATA_CACHE[cacheKey] !== "pending") {
+        cachedFull[chIndex] = ZARR_DATA_CACHE[cacheKey];
         return ZARR_DATA_CACHE[cacheKey];
       } else {
+        progress = false;
         // data is pending...
         // wait until data is populated, check every 100ms
         return new Promise((resolve, reject) => {
@@ -470,18 +481,29 @@ async function loadZarrChunks(source, attrs, theZ, theT, activeChIndicies, rect,
 
     // "pending" flag to avoid duplicate loads
     ZARR_DATA_CACHE[cacheKey] = "pending";
-    return zarr.get(arr, slices).then((data) => {
+    // One read per tile (the same chunks a whole-region read would fetch), assembled into the region
+    let out;
+    return Promise.all(tiles.map(([x, y, w, h], ti) => zarr.get(arr, slicesFor(chIndex, x, y, w, h)).then((data) => {
       // c and t are indexed out, so z is the leading dim of a [z, y, x] chunk
-      if (zRange) data = omezarr.projectChunk(data, 0, zProjection.type || "max");
+      data = project(data);
+      out ||= new data.data.constructor(W * H);
+      copyTile(out, W, data.data, w, h, x, y);
+      tileReady(ti, chIndex, data);
+    }))).then(() => {
+      const data = {data: out, shape: [H, W], stride: [W, 1]};
       ZARR_DATA_CACHE[cacheKey] = data;
       return data;
+    }, (err) => {
+      delete ZARR_DATA_CACHE[cacheKey];
+      throw err;
     });
   });
 
   return {ndChunks: await Promise.all(promises), canvasSize, paste_x, paste_y};
 }
 
-export async function renderZarrToSrc(source, attrs, theZ, theT, channels, rect, targetSize=500, zProjection=null, autoBoostOn=false) {
+// onProgress(jpegDataUrl), optional: called at most every 250 ms while tiles arrive, with what is drawn so far.
+export async function renderZarrToSrc(source, attrs, theZ, theT, channels, rect, targetSize=500, zProjection=null, autoBoostOn=false, onProgress=null) {
   let activeChIndicies = [];
   let colors = [];
   let minMaxValues = [];
@@ -499,12 +521,31 @@ export async function renderZarrToSrc(source, attrs, theZ, theT, channels, rect,
     }
   });
 
-  const loaded = await loadZarrChunks(source, attrs, theZ, theT, activeChIndicies, rect, targetSize, zProjection);
+  const canvas = document.createElement("canvas");
+  const context = canvas.getContext("2d");
+  const startCanvas = (size) => {
+    canvas.width = size.width;
+    canvas.height = size.height;
+    context.fillStyle = "#ddd";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+  };
+  // Progressive drawing: each tile as it arrives, a JPEG frame to onProgress at most every 250 ms
+  let lastFrame = 0;
+  const onTile = onProgress && ((t) => {
+    if (!lastFrame) startCanvas(t.canvasSize), lastFrame = 1;
+    // renderChunks reverses inverted LUTs in place: give it copies
+    const rgba = omezarr.renderChunks(t.chunks, minMaxValues, colors, luts.map(l => l && [...l]), inverteds);
+    context.putImageData(new ImageData(rgba, t.w, t.h), t.x, t.y);
+    if (performance.now() - lastFrame > 250) {
+      lastFrame = performance.now();
+      onProgress(canvas.toDataURL("image/jpeg", 0.8));
+    }
+  });
+
+  const loaded = await loadZarrChunks(source, attrs, theZ, theT, activeChIndicies, rect, targetSize, zProjection, onTile);
   if (!loaded) return;
   const {ndChunks, canvasSize, paste_x, paste_y} = loaded;
-  const canvas = document.createElement("canvas");
-  canvas.width = canvasSize.width;
-  canvas.height = canvasSize.height;
+  startCanvas(canvasSize);
   let start = new Date().getTime();
   let rbgData = omezarr.renderChunks(
     ndChunks,
@@ -519,9 +560,6 @@ export async function renderZarrToSrc(source, attrs, theZ, theT, channels, rect,
   let chunk_width = ndChunks[0].shape.at(-1);
   let chunk_height = ndChunks[0].shape.at(-2);
 
-  const context = canvas.getContext("2d");
-  context.fillStyle = "#ddd";
-  context.fillRect(0, 0, canvas.width, canvas.height);
   context.putImageData(new ImageData(rbgData, chunk_width, chunk_height), paste_x, paste_y);
   let dataUrl = canvas.toDataURL("image/png");
   return dataUrl;

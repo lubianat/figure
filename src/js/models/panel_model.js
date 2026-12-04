@@ -1162,10 +1162,11 @@
             return {rect, targetSize, proj};
         },
 
-        get_zarr_img_src: async function(force_no_padding) {
+        // onProgress(dataUrl): optional, partial images while chunks arrive (see renderZarrToSrc)
+        get_zarr_img_src: async function(force_no_padding, onProgress) {
             const {rect, targetSize, proj} = this.zarr_view_params(force_no_padding);
             return renderZarrToSrc(this.get('imageId'), this.get('zarr'), this.get('theZ'), this.get('theT'), this.get('channels'), rect, targetSize,
-                proj, this.get('auto_boost'));
+                proj, this.get('auto_boost'), onProgress);
         },
 
         // Auto contrast (Zarr): each active channel's window from the pixels the panel is rendered from
@@ -1188,13 +1189,13 @@
                 this.get('auto_boost'));
         },
 
-        get_img_src: async function(force_no_padding) {
+        get_img_src: async function(force_no_padding, onProgress) {
             // async function since zarr src is the rendered image data
             if (this.get("web")) {
                 return urlToDataUrl(this.get("web").src);
             }
             if (this.get("zarr")) {
-                return this.get_zarr_img_src(force_no_padding);
+                return this.get_zarr_img_src(force_no_padding, onProgress);
             }
             var chs = this.get('channels');
             var cStrings = chs.map(function(c, i){

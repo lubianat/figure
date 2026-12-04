@@ -248,17 +248,20 @@
             }
 
             $(".image_panel_spinner", this.$el).show();
-            this.$img_panel.one("load", function(){
-                $(".image_panel_spinner", this.$el).hide();
-                this.$img_panel.show();
-            }.bind(this));
+            // a newer render (e.g. quick Z changes) makes this one's frames and result stale
+            const token = this._render = {};
 
             // Update 'src' in the model. Applied to img by render_src() below.
-            this.model.get_img_src()
-                .then(src => {
-                    this.model.set('src', src);
-                    $(".image_panel_spinner", this.$el).hide();
-                });
+            // Zarr: partial frames go straight to the <img> while chunks arrive, never to the model 'src'.
+            this.model.get_img_src(false, frame => {
+                if (this._render === token) this.$img_panel.attr('src', frame).show();
+            }).then(src => {
+                if (this._render !== token) return;
+                this.model.set('src', src);
+                this.render_src();  // also when src is unchanged, to replace the last partial frame
+                this.$img_panel.show();
+                $(".image_panel_spinner", this.$el).hide();
+            });
 
             // if a 'reasonable' dpi is set, we don't pixelate
             if (this.model.get('min_export_dpi') > 100) {

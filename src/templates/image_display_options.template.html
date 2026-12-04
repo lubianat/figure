@@ -16,18 +16,22 @@
         <% var proj_disabled = (!z_projection && proj_bytes_exceeded) || z_projection_disabled; %>
         <button type="button" class="btn btn-outline-secondary btn-sm z-projection z-projection-toggle
                 <% if(z_projection) { %>zp-btn-down<% } else if (typeof z_projection != 'boolean') { %>ch-btn-flat<% }%>"
-                data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"
-                title="Project<% if (proj_bytes_exceeded) { print(' exceeds MAX_PROJECTION_BYTES: ' + max_projection_bytes) } %>"
+                title="<% if (proj_bytes_exceeded) { print('Exceeds MAX_PROJECTION_BYTES: ' + max_projection_bytes) } else { print(z_projection ? 'Turn projection off' : 'Project Z') } %>"
                 <% if (proj_disabled) { %>disabled="disabled"<% } %>>
             <img src="<%= projectionIconUrl %>" />
         </button>
+        <button type="button" class="btn btn-outline-secondary btn-sm dropdown-toggle dropdown-toggle-split proj-settings"
+                data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" title="Projection settings"
+                <% if (proj_disabled) { %>disabled="disabled"<% } %>></button>
         <div class="dropdown-menu p-2" style="min-width: 200px; font-size: 12px">
-            <label class="d-block mb-1" style="font-weight: bold">
-                <input class="proj-enabled" type="checkbox" style="display: inline-block; margin-right: 6px"
-                    <% if (z_projection) { %>checked<% } %>>Project Z
-            </label>
             <% if (proj_sizeZ > 1) { %>
-            <div>Z range: <span class="proj-z-start-val"><%= proj_z_start + 1 %></span> &ndash; <span class="proj-z-end-val"><%= proj_z_end + 1 %></span></div>
+            <%/* inline display: a global .dropdown-menu input rule hides inputs */%>
+            <div class="mb-1">Z
+                <input type="number" class="form-control form-control-sm proj-z-start-num" style="display: inline-block; width: 4.5em"
+                    min="1" max="<%= proj_sizeZ %>" value="<%= proj_z_start + 1 %>"> &ndash;
+                <input type="number" class="form-control form-control-sm proj-z-end-num" style="display: inline-block; width: 4.5em"
+                    min="1" max="<%= proj_sizeZ %>" value="<%= proj_z_end + 1 %>">
+            </div>
             <%/* two ranges overlaid = one slider with 2 handles (figure.css makes ranges absolute; thumbs take pointer events) */%>
             <div style="position: relative; height: 22px; margin-bottom: 4px">
                 <div style="position: absolute; top: 6px; left: 0; right: 0; height: 4px; background: #ccc; border-radius: 2px"></div>
@@ -53,8 +57,9 @@
                 </select>
             </label>
             <% } %>
-            <div class="mt-2 text-end">
-                <button type="button" class="btn btn-primary btn-sm proj-apply">Apply</button>
+            <div class="mt-2 d-flex">
+                <% if (z_projection) { %><button type="button" class="btn btn-outline-secondary btn-sm proj-off">Turn off</button><% } %>
+                <button type="button" class="btn btn-primary btn-sm proj-apply ms-auto">Project</button>
             </div>
         </div>
     </div>

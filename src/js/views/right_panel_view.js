@@ -1435,8 +1435,12 @@
 
         events: {
             "click .show-rotation": "show_rotation",
-            "click .proj-apply": "apply_projection",
+            "click .z-projection-toggle": function() { this.apply_projection(!this.models.some(m => m.get('z_projection'))); },
+            "click .proj-apply": function() { this.apply_projection(true); },
+            "click .proj-off": function() { this.apply_projection(false); },
+            "keyup .proj-z-start-num, .proj-z-end-num": function(e) { if (e.key === "Enter") this.apply_projection(true); },
             "input .proj-z-start, .proj-z-end": "show_proj_z_range",
+            "input .proj-z-start-num, .proj-z-end-num": "type_proj_z_range",
             "click .flipping_vertical": "flipping_vertical",
             "click .flipping_horizontal": "flipping_horizontal",
             "input .rotation-slider": "rotation_input",
@@ -1519,10 +1523,9 @@
             });
         },
 
-        // Apply all options from the projection dropdown at once
-        apply_projection: function() {
-            Dropdown.getOrCreateInstance(this.$('.z-projection-toggle')[0]).hide();
-            const enabled = this.$('.proj-enabled').prop('checked');
+        // Turn projection on with all options from the dropdown, or off
+        apply_projection: function(enabled) {
+            Dropdown.getOrCreateInstance(this.$('.proj-settings')[0]).hide();
             const type = this.$('.proj-type').val();
             const size = this.$('.proj-max-size').val();
             let z_start = parseInt(this.$('.proj-z-start').val()),
@@ -1539,9 +1542,18 @@
             });
         },
 
+        // slider -> boxes (1-based)
         show_proj_z_range: function() {
-            this.$('.proj-z-start-val').text(parseInt(this.$('.proj-z-start').val()) + 1);
-            this.$('.proj-z-end-val').text(parseInt(this.$('.proj-z-end').val()) + 1);
+            this.$('.proj-z-start-num').val(parseInt(this.$('.proj-z-start').val()) + 1);
+            this.$('.proj-z-end-num').val(parseInt(this.$('.proj-z-end').val()) + 1);
+        },
+
+        // boxes -> slider
+        type_proj_z_range: function(event) {
+            const box = event.target, z = parseInt(box.value);
+            if (isNaN(z)) return;
+            const slider = this.$(box.classList.contains('proj-z-start-num') ? '.proj-z-start' : '.proj-z-end');
+            slider.val(Math.min(Math.max(z, 1), parseInt(box.max)) - 1);
         },
 
         show_rotation: function(e) {

@@ -509,6 +509,83 @@
             return allAdded;
         },
 
+        // Replace [time], [channels], [image.name]... expressions in label text (markdown)
+        get_label_text: function(text) {
+            var self = this;
+            const matches = [...text.matchAll(/\[.+?\]/g)]; // Non greedy regex capturing expressions in []
+            if (matches.length>0){
+                var new_text = "";
+                var last_idx = 0;
+                for (const match of matches) {// Loops on the match to replace in the text the expression by their values
+                    var new_text = new_text + text.slice(last_idx, match.index);
+
+                    // Label parsing in three steps:
+                    //   - split label type.format from other parameters (;)
+                    //   - split label type and format (.)
+                    //   - grab other parameters (key=value)
+                    var expr = match[0].slice(1,-1).split(";");
+                    var prop_nf = expr[0].trim().split(".");
+                    var param_dict = {};
+                    expr.slice(1).forEach(function(value) {
+                        var kv = value.split("=");
+                        if (kv.length > 1) {
+                            param_dict[kv[0].trim()] = parseInt(kv[1].trim());
+                        }
+                    });
+
+                    var label_value = "",
+                        format, precision;
+                    if (['time', 't'].includes(prop_nf[0])) {
+                        format = prop_nf[1] ? prop_nf[1] : "index";
+                        precision = param_dict["precision"] !== undefined ? param_dict["precision"] : 0; // decimal places default to 0
+                        label_value = self.get_time_label_text(format, param_dict["offset"], precision);
+                    } else if (['image', 'project', 'dataset', 'screen', 'plate', 'well', 'wellsample', 'acquisition', 'run', 'field'].includes(prop_nf[0])){
+                        // Map aliases:
+                        // 'field' -> 'wellsample' (because backend stores field under 'wellsample')
+                        // 'run' -> 'acquisition'
+                        prop_nf[0] = prop_nf[0] === 'field' ? 'wellsample' : prop_nf[0];
+                        prop_nf[0] = prop_nf[0] === 'run' ? 'acquisition' : prop_nf[0];
+
+                        // Determine default format based on property type
+                        let defaultFormat = "name";
+                        let otherFormats = [];  // place to add more supported formats
+                        if (prop_nf[0] === 'wellsample') {
+                            defaultFormat = "index";
+                            otherFormats.push("index_run");
+                        } else if (prop_nf[0] === 'well') {
+                            defaultFormat = "label";
+                        }
+
+                        format = prop_nf[1] ? prop_nf[1] : defaultFormat;
+                        if (["id", defaultFormat].concat(otherFormats).indexOf(format) === -1) {
+                            label_value = "";
+                            // when format is not in allowed formats, will set to original expression
+                        } else {
+                            label_value = self.get_name_label_text(prop_nf[0], format);
+                            //Escape the underscore for markdown
+                            label_value = ("" + label_value).replaceAll("_", "\\_");
+                        }
+
+                    } else if (['x', 'y', 'z', 'width', 'height', 'w', 'h', 'rotation', 'rot'].includes(prop_nf[0])){
+                        format = prop_nf[1] ? prop_nf[1] : "pixel";
+                        precision = param_dict["precision"] !== undefined ? param_dict["precision"] : 2; // decimal places default to 2
+                        label_value = self.get_view_label_text(prop_nf[0], format, param_dict["offset"], precision);
+                    } else if (['channels', 'c'].includes(prop_nf[0])) {
+                        label_value = self.get_channels_label_text();
+                    } else if (['zoom'].includes(prop_nf[0])) {
+                        label_value = self.get_zoom_label_text();
+                    }
+
+                    //If label_value hasn't been created (invalid prop_nf[0])
+                    //  or is empty (invalid prop_nf[1]), the expression is kept intact
+                    new_text = new_text + (label_value ? label_value : match[0]);
+                    last_idx = match.index + match[0].length;
+                }
+                text = new_text + text.slice(last_idx);
+            }
+            return text;
+        },
+
         // takes a list of labels, E.g [{'text':"t", 'size':10, 'color':'FF0000', 'position':"top"}]
         add_labels: function(labels) {
             var oldLabs = this.get("labels");

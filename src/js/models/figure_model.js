@@ -578,8 +578,9 @@
             var invalidIds = [];
             for (var i=0; i<iIds.length; i++) {
                 console.log("Adding image", iIds[i]);
-                if (isWebImageUrl(iIds[i])) {
-                    this.importWebImage(iIds[i].trim(), coords, i);
+                // a `web` object: an iNaturalist photo already picked (see importWebImage)
+                if (typeof iIds[i] === "object" || isWebImageUrl(iIds[i])) {
+                    this.importWebImage(typeof iIds[i] === "object" ? iIds[i] : iIds[i].trim(), coords, i);
                     continue;
                 }
                 if (iIds[i].includes("http")) {
@@ -672,13 +673,20 @@
             this.notifySelectionChange();
         },
 
-        // A plain web image (Commons file or CORS-enabled JPG/PNG): one RGB plane, no channels, no pixel size
+        // A plain web image (Commons file, iNaturalist photo or CORS-enabled JPG/PNG): one RGB plane,
+        // no channels, no pixel size. `url` may also be an already-fetched `web` object.
         importWebImage: async function(url, coords, index) {
             this.set('loading_count', this.get('loading_count') + 1);
             try {
-                const web = await fetchWebImage(url),
-                    img = await loadWebImage(web.src),
-                    panel_json = {imageId: url, name: web.title || url, orig_width: img.naturalWidth, orig_height: img.naturalHeight,
+                const web = typeof url === "object" ? url : await fetchWebImage(url);
+                if (Array.isArray(web)) {
+                    // iNaturalist observation: one entry per photo; the user picks when there are several
+                    const picked = web.length === 1 ? web : await this.pickWebPhotos(web);
+                    if (picked.length) this.addImages(picked);
+                    return;
+                }
+                const img = await loadWebImage(web.src),
+                    panel_json = {imageId: web.page, name: web.title || web.page, orig_width: img.naturalWidth, orig_height: img.naturalHeight,
                         sizeZ: 1, theZ: 0, sizeT: 1, theT: 0, channels: [], rdefs: {model: "color"}, pixelsType: "uint8", web};
                 this.updateCoordsAndPanelCoords(panel_json, coords, index);
                 this.panels.create(panel_json, {'parse': true}).set('selected', true);
@@ -688,6 +696,22 @@
             } finally {
                 this.set('loading_count', this.get('loading_count') - 1);
             }
+        },
+
+        // Thumbnail grid with a checkbox per photo; resolves to the checked ones ([] on Cancel/close).
+        // Photos without a licence (all rights reserved) can't be loaded by other sites, so they are disabled.
+        pickWebPhotos: function(webs) {
+            const html = "Choose the photos to add:<div class='d-flex flex-wrap'>" + webs.map((w, i) =>
+                `<label class="m-1 text-center" style="width: 110px">
+                    <img src="${_.escape(w.thumb)}" style="width: 100px; height: 100px; object-fit: cover"><br>
+                    <input type="checkbox" class="web-pick" value="${i}" ${w.license ? "checked" : "disabled"}>
+                    <small>${_.escape(w.license?.label || "all rights reserved, can't be used")}</small>
+                </label>`).join("") + "</div>";
+            return new Promise(resolve => {
+                figureConfirmDialog(_.escape(webs[0].title || "iNaturalist observation"), html, ["Cancel", "Add selected"], btn => {
+                    resolve(btn === "Add selected" ? $("#confirmModal .web-pick:checked").get().map(el => webs[el.value]) : []);
+                });
+            });
         },
 
         importImage: function(imgDataUrl, coords, baseUrl, index) {

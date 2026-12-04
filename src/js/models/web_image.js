@@ -1,6 +1,8 @@
-// Panels from ordinary web images (JPG/PNG/…): Wikimedia Commons files with their metadata, or any CORS-enabled URL.
+// Panels from ordinary web images (JPG/PNG/…): Wikimedia Commons files and iNaturalist observations with their
+// metadata, or any CORS-enabled URL.
 // The panel keeps `web: {src, source, page, title, description, author, credit, license: {label, uri}, date, attribution}`.
 const COMMONS_API = "https://commons.wikimedia.org/w/api.php";
+const INAT_API = "https://api.inaturalist.org/v1/observations/";
 const MAX_SIZE = 3000;  // ponytail: panel src is an in-memory data URL; raise for print-size exports
 
 const COMMONS_PAGE_RE = /\/\/commons\.(?:m\.)?wikimedia\.org\/wiki\/(File:[^?#]+)/;
@@ -15,8 +17,19 @@ export function parseCommonsTitle(url) {
   return up ? "File:" + decodeURIComponent(up[1]).replace(/_/g, " ") : null;
 }
 
+const INAT_OBS_RE = /\/\/(?:www\.)?inaturalist\.org\/observations\/(\d+)/;
+const INAT_PHOTO_RE = /\/\/(?:inaturalist-open-data\.s3\.amazonaws\.com|static\.inaturalist\.org)\/photos\/(\d+)\//;
+
+// {observation: id} or {photo: id} for iNaturalist observation pages and photo URLs; else null.
+export function parseInat(url) {
+  const o = INAT_OBS_RE.exec(url || "");
+  if (o) return { observation: o[1] };
+  const p = INAT_PHOTO_RE.exec(url || "");
+  return p ? { photo: p[1] } : null;
+}
+
 export function isWebImageUrl(url) {
-  if (parseCommonsTitle(url)) return true;
+  if (parseCommonsTitle(url) || parseInat(url)) return true;
   try {
     return IMAGE_EXT_RE.test(new URL(url).pathname);
   } catch (e) {
@@ -50,6 +63,32 @@ export function commonsMeta(ii) {
   };
 }
 
+// "cc-by-nc" → {label: "CC BY-NC", uri}; null (all rights reserved) → null
+export function inatLicense(code) {
+  if (!code) return null;
+  if (code === "cc0") return { label: "CC0", uri: "https://creativecommons.org/publicdomain/zero/1.0/" };
+  return { label: code.toUpperCase().replace("CC-", "CC "),
+    uri: `https://creativecommons.org/licenses/${code.replace(/^cc-/, "")}/4.0/` };
+}
+
+// One `web` entry per photo of an iNaturalist observation (API JSON), each with its own credit and licence.
+export function inatPhotos(obs) {
+  const t = obs.taxon || {};
+  const title = t.preferred_common_name ? `${t.preferred_common_name} (${t.name})` : (t.name || obs.species_guess || "");
+  return (obs.photos || []).map((ph) => ({
+    src: ph.url.replace("/square.", "/large."),  // 1024 px; ponytail: "original" if print-size exports need it
+    thumb: ph.url.replace("/square.", "/small."),
+    source: "iNaturalist",
+    page: `https://www.inaturalist.org/observations/${obs.id}`,
+    title,
+    author: obs.user?.name || obs.user?.login,
+    date: obs.observed_on,
+    place: obs.place_guess,
+    license: inatLicense(ph.license_code),
+    attribution: ph.attribution + ", via iNaturalist",
+  }));
+}
+
 async function fetchCommons(title) {
   const q = (params) => fetch(COMMONS_API + "?" + new URLSearchParams({
     action: "query", titles: title, prop: "imageinfo", format: "json", formatversion: 2, origin: "*", ...params,
@@ -63,10 +102,29 @@ async function fetchCommons(title) {
   return { src: ii.thumburl || ii.url, ...commonsMeta(ii) };
 }
 
-// `web` metadata for a URL: Commons files get theirs from the API; other URLs are used as they are.
+// `web` metadata for a URL: Commons files get theirs from the API; an iNaturalist observation gives an array
+// (one per photo); other URLs are used as they are.
 export async function fetchWebImage(url) {
   const title = parseCommonsTitle(url);
   if (title) return fetchCommons(title);
+  const inat = parseInat(url);
+  if (inat?.observation) {
+    const r = await fetch(INAT_API + inat.observation);
+    const obs = r.ok && (await r.json()).results?.[0];
+    if (!obs) throw new Error(`iNaturalist observation ${inat.observation} was not found.`);
+    if (!obs.photos?.length) throw new Error(`iNaturalist observation ${inat.observation} has no photos.`);
+    const photos = inatPhotos(obs);
+    // Unlicensed photos are on static.inaturalist.org, which doesn't allow other sites to use them (no CORS)
+    if (!photos.some((p) => p.license)) {
+      throw new Error(`The photos of iNaturalist observation ${inat.observation} are all rights reserved; only openly licensed photos can be used.`);
+    }
+    return photos;  // an array: the caller lets the user pick
+  }
+  if (inat?.photo) {
+    // ponytail: the public API can't look up a photo's observation, so a bare photo URL has no credit/licence
+    return { src: url, source: "iNaturalist", page: `https://www.inaturalist.org/photos/${inat.photo}`,
+      title: `iNaturalist photo ${inat.photo}`, author: "see the photo page" };
+  }
   const u = new URL(url);
   return { src: url, source: u.hostname, page: url, title: decodeURIComponent(u.pathname.split("/").pop()) };
 }

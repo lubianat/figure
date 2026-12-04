@@ -54,7 +54,7 @@
                 <% if (obj.web) { var w = obj.web; %>
                 <div class="clearfix"></div>
                 <div class="col-sm-12" style="margin-top: 8px"><small><strong><a target="_blank" href="<%- w.page %>"><%- w.source %></a></strong></small></div>
-                <% _.each({Title: w.title, Author: w.author, Date: w.date, Description: w.description}, function(v, k) { if (v) { %>
+                <% _.each({Title: w.title, Author: w.author, Date: w.date, Place: w.place, Description: w.description}, function(v, k) { if (v) { %>
                 <div class="col-sm-5"><small><strong><%- k %></strong>:</small></div>
                 <div class="col-sm-7" style="word-break: break-word"><small><%- v %><% add(v) %></small></div>
                 <% } }) %>

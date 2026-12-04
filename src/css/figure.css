@@ -1043,6 +1043,17 @@
         display: inline-block;
     }
 
+    .imgContainer .image_panel_error {
+        position: absolute;
+        top: 50%;
+        left: 0;
+        right: 0;
+        transform: translateY(-50%);
+        text-align: center;
+        color: #c33;
+        font-size: 14px;
+    }
+
     .imgContainer .image_panel_spinner {
         position: relative;
     font-size: 100px;

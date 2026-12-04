@@ -473,6 +473,10 @@ async function loadZarrChunks(source, attrs, theZ, theT, activeChIndicies, rect,
             if (ZARR_DATA_CACHE[cacheKey] && ZARR_DATA_CACHE[cacheKey] !== "pending") {
               clearInterval(checkInterval);
               resolve(ZARR_DATA_CACHE[cacheKey]);
+            } else if (!ZARR_DATA_CACHE[cacheKey]) {
+              // the other load failed (it deletes its key)
+              clearInterval(checkInterval);
+              reject(new Error("Zarr load failed"));
             }
           }, 100);
         });

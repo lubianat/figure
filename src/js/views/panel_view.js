@@ -244,6 +244,7 @@
             }
 
             $(".image_panel_spinner", this.$el).show();
+            $(".image_panel_error", this.$el).hide();
             // a newer render (e.g. quick Z changes) makes this one's frames and result stale
             const token = this._render = {};
 
@@ -257,6 +258,12 @@
                 this.render_src();  // also when src is unchanged, to replace the last partial frame
                 this.$img_panel.show();
                 $(".image_panel_spinner", this.$el).hide();
+            }).catch(err => {
+                // say so, rather than spin forever
+                console.error("Image failed to load", err);
+                if (this._render !== token) return;
+                $(".image_panel_spinner", this.$el).hide();
+                $(".image_panel_error", this.$el).attr('title', String(err?.message || err)).show();
             });
 
             // if a 'reasonable' dpi is set, we don't pixelate

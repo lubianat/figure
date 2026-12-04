@@ -11,6 +11,7 @@
     import FigureModel from "../models/figure_model";
     import {FigureFileList, FileListView} from "./files";
 
+    import { remapGroups } from "../models/groups";
     import {AddImagesModalView, DpiModalView, PaperSetupModalView, SetIdModalView } from "./modal_views";
     import {OpenLocalFileModalView} from "./open_local_file_modal";
 
@@ -69,6 +70,8 @@
             this.$figure = $("#figure");
             this.$copyBtn = $(".copy");
             this.$pasteBtn = $(".paste");
+            this.$groupBtn = $(".group_panels");
+            this.$ungroupBtn = $(".ungroup_panels");
             this.$saveBtn = $(".save_figure.btn");
             this.$saveOption = $("li.save_figure");
             this.$saveAsOption = $("li.save_as");
@@ -155,6 +158,8 @@
             "click .delete_panel": "deleteSelectedPanels",
             "click .copy": "copy_selected_panels",
             "click .paste": "paste_panels",
+            "click .group_panels": "group_panels",
+            "click .ungroup_panels": "ungroup_panels",
             "click .save_figure": "save_figure_event",
             "click .save_as": "save_as_event",
             "click .new_figure": "goto_newfigure",
@@ -180,6 +185,8 @@
             'mod+a': 'select_all',
             'mod+c': 'copy_selected_panels',
             'mod+v': 'paste_panels',
+            'mod+g': 'group_panels',
+            'mod+shift+g': 'ungroup_panels',
             'mod+s': 'save_figure_event',
             'mod+n': 'goto_newfigure',
             'mod+o': 'open_figure',
@@ -714,6 +721,20 @@
             this.render();
         },
 
+        group_panels: function(event) {
+            event.preventDefault();
+            if (this.modal_visible()) return true;
+            this.model.group_selected();
+            this.renderSelectionChange();
+        },
+
+        ungroup_panels: function(event) {
+            event.preventDefault();
+            if (this.modal_visible()) return true;
+            this.model.ungroup_selected();
+            this.renderSelectionChange();
+        },
+
         copy_selected_panels: function(event) {
             event.preventDefault();
             if (this.modal_visible()) return true;
@@ -724,9 +745,12 @@
                 // deep copy (e.g. includes shapes)
                 copy = JSON.parse(JSON.stringify(copy));
                 delete copy.id;
+                // a part of a group is pasted ungrouped
+                if (copy.group_id && this.model.groupOf(m).some(g => !g.get('selected'))) delete copy.group_id;
                 cd.push(copy);
-            });
-            this.model.set('clipboard', {'PANELS': cd});
+            }.bind(this));
+            const groups = this.model.get('groups').filter(g => cd.some(p => p.group_id === g.id));
+            this.model.set('clipboard', {'PANELS': cd, 'GROUPS': groups});
             this.$pasteBtn.removeClass("disabled");
         },
 
@@ -800,6 +824,9 @@
             // apply offset to clipboard data & paste
             // NB: we are modifying the list that is in the clipboard
             new_panel_json = updateRoiIds(new_panel_json);
+            // pasted panels get new groups (copies of the copied ones' labels)
+            const pastedGroups = remapGroups(new_panel_json, clipboard_data.GROUPS || []);
+            if (pastedGroups.length) this.model.set('groups', [...this.model.get('groups'), ...pastedGroups]);
 
             // Create new panels with offsets
             _.each(new_panel_json, function(m) {
@@ -999,7 +1026,10 @@
 
         renderSelectionChange: function() {
             var $delete_panel = $('.delete_panel', this.$el);
-            if (this.model.getSelected().length > 0) {
+            const selected = this.model.getSelected();
+            this.$groupBtn.toggleClass("disabled", selected.length < 2 || !!this.model.getSelectedGroup());
+            this.$ungroupBtn.toggleClass("disabled", !selected.some(p => p.get('group_id')));
+            if (selected.length > 0) {
                 $delete_panel.removeAttr("disabled");
                 this.$copyBtn.removeClass("disabled");
             } else {

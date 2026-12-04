@@ -203,6 +203,10 @@ const RectView = Backbone.View.extend({
              e.stopImmediatePropagation();
              self.selectShape(e);
         });
+        this.element.dblclick(function(e){
+             e.stopImmediatePropagation();
+             self.model.trigger('dblclicked', [e]);
+        });
 
         // add touch support for mobile
         this.element.touchstart(function(e){

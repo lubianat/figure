@@ -13,6 +13,7 @@
         normalizeZProjectionBounds} from "../views/util";
     import { loadZarrForPanel } from "./zarr_utils";
     import { fetchBiadMetadata } from "./biad";
+    import { newGroupId } from "./groups";
 
     // Version of the json file we're saving.
     // This only needs to increment when we make breaking changes (not linked to release versions.)
@@ -46,6 +47,7 @@
             'legend': '',       // Figure legend in markdown format.
             'legend_collapsed': true,   // collapse or expand legend
             'loading_count': 0,         // images being loaded (show spinner if > 0)
+            'groups': [],       // [{id, labels}], members have panel.group_id. Never mutated: always set a new array.
         },
 
         initialize: function() {
@@ -101,6 +103,7 @@
                     'legend': data.legend,
                     'legend_collapsed': data.legend_collapsed,
                     'page_color': data.page_color,
+                    'groups': data.groups || [],
                 };
 
             // For missing attributes, we fill in with defaults
@@ -375,6 +378,8 @@
                 legend: this.get('legend'),
                 legend_collapsed: this.get('legend_collapsed'),
                 page_color: this.get('page_color'),
+                // groups without members (all deleted) are dropped
+                groups: this.get('groups').filter(g => this.panels.some(p => p.get('group_id') === g.id)),
             };
             if (this.get('figureName')){
                 figureJSON.figureName = this.get('figureName')
@@ -1312,13 +1317,50 @@
             });
         },
 
-        // If already selected, do nothing (unless clearOthers is true)
+        // The panel's group members (itself included), or just [panel]
+        groupOf: function(panel) {
+            const id = panel.get('group_id');
+            return id ? this.panels.filter(p => p.get('group_id') === id) : [panel];
+        },
+
+        // If already selected, do nothing (unless clearOthers is true). Selects the whole group.
         setSelected: function(item, clearOthers) {
             if ((!item.get('selected')) || clearOthers) {
                 this.clearSelected(false);
-                item.set('selected', true);
+                this.groupOf(item).forEach(p => p.set('selected', true));
                 this.notifySelectionChange();
             }
+        },
+
+        // One panel only, even if grouped (double-click)
+        selectSingle: function(item) {
+            this.clearSelected(false);
+            item.set('selected', true);
+            this.notifySelectionChange();
+        },
+
+        // Group id if the selection is exactly one group's members, else null
+        getSelectedGroup: function() {
+            const sel = this.getSelected(),
+                id = sel.length && sel.first().get('group_id');
+            if (!id || !sel.every(p => p.get('group_id') === id)) return null;
+            return sel.length === this.panels.filter(p => p.get('group_id') === id).length ? id : null;
+        },
+
+        group_selected: function() {
+            const sel = this.getSelected();
+            if (sel.length < 2) return;
+            const id = newGroupId();
+            this.set('groups', [...this.get('groups'), {id, labels: []}]);
+            sel.forEach(p => p.save('group_id', id));
+        },
+
+        // Removes the selected panels' groups (and their labels)
+        ungroup_selected: function() {
+            const ids = this.getSelected().map(p => p.get('group_id')).filter(Boolean);
+            if (!ids.length) return;
+            this.panels.forEach(p => { if (ids.includes(p.get('group_id'))) p.save('group_id', undefined); });
+            this.set('groups', this.get('groups').filter(g => !ids.includes(g.id)));
         },
 
         select_all:function() {
@@ -1329,7 +1371,7 @@
         },
 
         addSelected: function(item) {
-            item.set('selected', true);
+            this.groupOf(item).forEach(p => p.set('selected', true));
             this.notifySelectionChange();
         },
 
@@ -1348,6 +1390,7 @@
                     p.set('selected', true);
                 }
             });
+            this.getSelected().forEach(p => this.groupOf(p).forEach(m => m.set('selected', true)));
             this.notifySelectionChange();
         },
 

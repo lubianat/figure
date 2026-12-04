@@ -54,6 +54,10 @@
             this.bind('clicked', function(args) {
                 this.handleClick(args[0]);
             });
+            // double-click picks one panel out of its group
+            this.bind('dblclicked', function() {
+                this.figureModel.selectSingle(this.panelModel);
+            });
         },
 
         // return the SVG x, y, w, h (converting from figureModel)

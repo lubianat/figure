@@ -512,6 +512,8 @@
 
         initialize: function(opts) {
             this.listenTo(this.model, 'change:selection', this.render);
+            // group labels: (re)build the list from figure.groups (also after undo)
+            this.listenTo(this.model, 'change:groups', this.render);
 
             // one-off build 'New Label' form, with same template as used for 'Edit Label' forms
             var json = {'l': {'text':'', 'size':12, 'color':'000000'}, 'position':'top',
@@ -655,7 +657,9 @@
                 color: color
             };
 
-            selected.forEach(function(m) {
+            // a selected group gets one label around the whole group
+            const group = this.model.groupModel(this.model.getSelectedGroup());
+            (group ? [group] : selected).forEach(function(m) {
                 m.add_labels([label]);
             });
             return false;
@@ -706,8 +710,11 @@
             // show selected panels labels below
             var old = this.sel_labels_panel;
 
+            const group = this.model.groupModel(this.model.getSelectedGroup());
+            $(".edit-labels-title", this.$el).text(group ?
+                `Group labels (${selected.length} panels) · double-click a panel for its own` : "Edit Labels");
             if (selected.length > 0) {
-                this.sel_labels_panel = new SelectedPanelsLabelsView({models: selected});
+                this.sel_labels_panel = new SelectedPanelsLabelsView({models: group ? new Backbone.Collection([group]) : selected});
                 this.sel_labels_panel.render();
                 $("#selected_panels_labels").empty().append(this.sel_labels_panel.$el);
             }

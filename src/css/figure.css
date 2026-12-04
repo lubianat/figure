@@ -1563,3 +1563,9 @@
         z-index: 100; /* Ensure overlay is on top */
         max-width: 500px;
     }
+
+    /* group labels sit over the group's bounding box but never take clicks */
+    .group-labels {
+        position: absolute;
+        pointer-events: none;
+    }

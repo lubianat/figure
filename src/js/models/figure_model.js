@@ -3,7 +3,7 @@
     import _ from 'underscore';
     import $ from "jquery";
 
-    import {PanelList, Panel} from "./panel_model";
+    import {PanelList, Panel, PanelGroup} from "./panel_model";
     import { recoverFigureFromStorage,
         clearFigureFromStorage,
         downloadAsFile,
@@ -13,7 +13,7 @@
         normalizeZProjectionBounds} from "../views/util";
     import { loadZarrForPanel } from "./zarr_utils";
     import { fetchBiadMetadata } from "./biad";
-    import { newGroupId } from "./groups";
+    import { newGroupId, panelsBBox } from "./groups";
 
     // Version of the json file we're saving.
     // This only needs to increment when we make breaking changes (not linked to release versions.)
@@ -1347,12 +1347,24 @@
             return sel.length === this.panels.filter(p => p.get('group_id') === id).length ? id : null;
         },
 
+        // PanelGroup for a group (null if it has no members), laid out on the members' bounding box
+        groupModel: function(id) {
+            const g = this.get('groups').find(g => g.id === id),
+                members = this.panels.filter(p => p.get('group_id') === id);
+            if (!g || !members.length) return null;
+            const m = new PanelGroup({id, labels: g.labels, ...panelsBBox(members.map(p => p.toJSON()))});
+            m.on('change:labels', () => this.set('groups',
+                this.get('groups').map(x => x.id === id ? {...x, labels: m.get('labels')} : x)));
+            return m;
+        },
+
         group_selected: function() {
             const sel = this.getSelected();
             if (sel.length < 2) return;
             const id = newGroupId();
-            this.set('groups', [...this.get('groups'), {id, labels: []}]);
             sel.forEach(p => p.save('group_id', id));
+            // after the members, so change:groups listeners see the finished group
+            this.set('groups', [...this.get('groups'), {id, labels: []}]);
         },
 
         // Removes the selected panels' groups (and their labels)

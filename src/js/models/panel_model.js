@@ -1695,6 +1695,17 @@
     });
 
     // ------------------------ Panel Collection -------------------------
+    // A panel group as seen by the label UI and exporters: {id, labels, x, y, width, height}.
+    // Built by FigureModel.groupModel(); label changes are written back to figure.groups.
+    export var PanelGroup = Backbone.Model.extend({
+        syncOverride: true,
+        add_labels: Panel.prototype.add_labels,
+        edit_labels: Panel.prototype.edit_labels,
+        get_label_key: Panel.prototype.get_label_key,
+        // [time], [channels]... only mean something on a panel
+        get_label_text: function(text) { return text; },
+    });
+
     export var PanelList = Backbone.Collection.extend({
         model: Panel,
 

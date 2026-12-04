@@ -21,6 +21,13 @@
     import {LegendView} from "./legend_view";
     import {LabelFromMapsModal} from "./labels_from_maps_modal";
     import PanelView from "./panel_view";
+
+    // Group labels on the canvas: a box over the group's members, labelled like a panel
+    const GroupLabelsView = Backbone.View.extend({
+        className: "group-labels",
+        ..._.pick(PanelView.prototype, 'render_labels', 'label_template', 'label_vertical_template',
+            'label_right_vertical_template', 'label_table_template'),
+    });
     import {figureConfirmDialog,
         recoverFigureFromStorage,
         clearFigureFromStorage,
@@ -139,6 +146,11 @@
             this.listenTo(this.model, 'change:page_color', this.renderPanels);
 
             this.listenTo(this.model, 'change:loading_count', this.renderLoadingSpinner);
+
+            // ponytail: group labels move on drop, not live while dragging
+            this.renderGroups = _.debounce(this.renderGroups, 10);
+            this.listenTo(this.model, 'change:groups change:page_color', this.renderGroups);
+            this.listenTo(this.model.panels, 'add remove change:x change:y change:width change:height change:group_id', this.renderGroups);
 
             // refresh current UI
             this.renderZoom();
@@ -981,6 +993,19 @@
             this.$figure.append(view.el);
             // render works better AFTER attaching element to the DOM
             view.render();
+        },
+
+        renderGroups: function() {
+            $('.group-labels', this.$figure).remove();
+            for (const g of this.model.get('groups')) {
+                const m = this.model.groupModel(g.id);
+                if (!m || !m.get('labels').length) continue;
+                const view = new GroupLabelsView({model: m});
+                view.page_color = this.model.get('page_color');
+                view.$el.css({left: m.get('x'), top: m.get('y'), width: m.get('width'), height: m.get('height')});
+                this.$figure.append(view.el);
+                view.render_labels();
+            }
         },
 
         renderLoadingSpinner: function() {

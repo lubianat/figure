@@ -33,6 +33,15 @@ Add them with `?image=`, the **Add Images** dialog, or the new **Add Image** but
 - **Any other JPG/PNG URL** works if its server allows cross-origin use (CORS), which export needs; otherwise a dialog explains why it was refused.
 - **Not yet:** TIFF from other hosts, because browsers can't decode TIFF. Web images have no pixel size, so no scalebar.
 
+### Image sources
+- **The Image Sources button**, next to "Add Figure Legend", lists every distinct image in the figure with a link, credit and licence:
+  - Commons and iNaturalist credit lines;
+  - BIA accession, licence and DOI;
+  - Zarr URL;
+  - OMERO image ID.
+- **Copy** puts the list on the clipboard as markdown.
+- **Add to Legend** appends an "Image sources" section to the figure legend (replacing an earlier one), so it also appears on the jsPDF info page.
+
 ### Groups
 - **A selected group** shows a "Group of N panels" banner and only the **Labels** and **Export** tabs; Info, Preview, ROIs, scalebar and colorbar stay per-panel. The Info tab's ⊕ buttons label single panels only.
 - **Group labels sit outside the members' own outside labels** (top, bottom, left, right, vertical) instead of printing over them, on screen, in the jsPDF and in PNGs. Left/right label widths are estimated from character counts.

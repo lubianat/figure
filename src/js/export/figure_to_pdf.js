@@ -5,6 +5,7 @@
 import { jsPDF } from "jspdf";
 import { marked } from "marked";
 import * as omezarr from "ome-zarr.js";
+import { groupLabelBox } from "../models/groups";
 
 const DEFAULT_OFFSET = 0;
 const POINT_RADIUS = 5;
@@ -374,14 +375,12 @@ function drawLabel(doc, draw) {
     doc.text(lines, draw.x, draw.y + draw.size, options);
 }
 
-// A group (figure.groups entry) as a pseudo-panel on its members' bounding box, for computeLabelDraws.
+// A group (figure.groups entry) as a pseudo-panel around its members and their own labels, for computeLabelDraws.
 // zoom/dx/dy/orig_* are only there so getCropRegion() works. null if no members or labels.
 function groupLabelsPanel(group, panels) {
     const members = panels.filter((p) => p.group_id === group.id);
     if (!members.length || !(group.labels || []).length) return null;
-    const x = Math.min(...members.map((p) => p.x)), y = Math.min(...members.map((p) => p.y)),
-        width = Math.max(...members.map((p) => p.x + p.width)) - x,
-        height = Math.max(...members.map((p) => p.y + p.height)) - y;
+    const { x, y, width, height } = groupLabelBox(members);
     return { x, y, width, height, zoom: 100, dx: 0, dy: 0, orig_width: width, orig_height: height,
         labels: group.labels };
 }

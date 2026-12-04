@@ -77,9 +77,23 @@
                 .text(group ? "Download group PNG (300 dpi)" : "Download panel PNG (full resolution)");
         },
 
+        // A selected group only has group labels and export: Info, Preview and the per-panel label forms are hidden
+        render_group_mode: function() {
+            const group = this.model.getSelectedGroup(),
+                n = this.model.getSelected().length;
+            $(".group-banner").toggle(!!group).html(group ? `<strong>Group of ${n} panels</strong><br>
+                Labels go around the whole group. Double-click a panel to edit it on its own.` : "");
+            $("#info-tab, #preview-tab").closest("li").toggle(!group);
+            $("#labelsTab .panel-only-labels").toggle(!group);
+            if (group && $("#info-tab, #preview-tab").hasClass("active")) {
+                document.getElementById("contact-tab").click();
+            }
+        },
+
         render: function() {
             var selected = this.model.getSelected();
             this.render_export();
+            this.render_group_mode();
 
             if (this.vp) {
                 this.vp.clear().remove();
@@ -725,8 +739,7 @@
             var old = this.sel_labels_panel;
 
             const group = this.model.groupModel(this.model.getSelectedGroup());
-            $(".edit-labels-title", this.$el).text(group ?
-                `Group labels (${selected.length} panels) · double-click a panel for its own` : "Edit Labels");
+            $(".edit-labels-title", this.$el).text(group ? "Edit Group Labels" : "Edit Labels");
             if (selected.length > 0) {
                 this.sel_labels_panel = new SelectedPanelsLabelsView({models: group ? new Backbone.Collection([group]) : selected});
                 this.sel_labels_panel.render();

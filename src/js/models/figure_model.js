@@ -14,7 +14,7 @@
     import { loadZarrForPanel } from "./zarr_utils";
     import { fetchBiadMetadata } from "./biad";
     import { isWebImageUrl, fetchWebImage, loadWebImage } from "./web_image";
-    import { newGroupId, panelsBBox } from "./groups";
+    import { newGroupId, groupLabelBox } from "./groups";
 
     // Version of the json file we're saving.
     // This only needs to increment when we make breaking changes (not linked to release versions.)
@@ -1399,7 +1399,7 @@
             const g = this.get('groups').find(g => g.id === id),
                 members = this.panels.filter(p => p.get('group_id') === id);
             if (!g || !members.length) return null;
-            const m = new PanelGroup({id, labels: g.labels, ...panelsBBox(members.map(p => p.toJSON()))});
+            const m = new PanelGroup({id, labels: g.labels, ...groupLabelBox(members.map(p => p.toJSON()))});
             m.on('change:labels', () => this.set('groups',
                 this.get('groups').map(x => x.id === id ? {...x, labels: m.get('labels')} : x)));
             return m;

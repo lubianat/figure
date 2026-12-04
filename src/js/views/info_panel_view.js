@@ -52,9 +52,7 @@ var InfoPanelView = Backbone.View.extend({
                 position: $('.label-position i:first', $form).attr('data-position') || 'top',
                 color: $('.label-color span:first', $form).attr('data-color') || '000000',
             };
-        // a selected group gets the label around the whole group
-        const group = this.figureModel.groupModel(this.figureModel.getSelectedGroup());
-        (group ? [group] : this.models).forEach(m => m.add_labels([label]));
+        this.models.forEach(m => m.add_labels([label]));
     },
 
     commons_upload: function() {

@@ -49,9 +49,25 @@
                 </small></div>
                 <div class="col-sm-5"><small><strong>Pixels Type</strong>:</small></div>
                 <div class="col-sm-7"><small><%= pixelsType %></small></div>
-                <% if (obj.biad) { var b = obj.biad;
-                    // button that adds value as a label to the selected panel(s)
+                <% // button that adds value as a label to the selected panel(s)
                     function add(v) { %><button type="button" class="btn btn-link btn-sm p-0 ms-1 add-label" data-label="<%- v %>" title="Add as label (position, size and colour from the Labels tab)"><i class="bi-plus-circle"></i></button><% } %>
+                <% if (obj.web) { var w = obj.web; %>
+                <div class="clearfix"></div>
+                <div class="col-sm-12" style="margin-top: 8px"><small><strong><a target="_blank" href="<%- w.page %>"><%- w.source %></a></strong></small></div>
+                <% _.each({Title: w.title, Author: w.author, Date: w.date, Description: w.description}, function(v, k) { if (v) { %>
+                <div class="col-sm-5"><small><strong><%- k %></strong>:</small></div>
+                <div class="col-sm-7" style="word-break: break-word"><small><%- v %><% add(v) %></small></div>
+                <% } }) %>
+                <% if (w.license) { %>
+                <div class="col-sm-5"><small><strong>License</strong>:</small></div>
+                <div class="col-sm-7"><small><% if (w.license.uri) { %><a target="_blank" href="<%- w.license.uri %>"><%- w.license.label %></a><% } else { %><%- w.license.label %><% } %><% add(w.license.label) %></small></div>
+                <% } %>
+                <% if (w.attribution) { %>
+                <div class="col-sm-5"><small><strong>Attribution</strong>:</small></div>
+                <div class="col-sm-7" style="word-break: break-word"><small><%- w.attribution %><% add(w.attribution) %></small></div>
+                <% } %>
+                <% } %>
+                <% if (obj.biad) { var b = obj.biad; %>
                 <div class="clearfix"></div>
                 <div class="col-sm-12" style="margin-top: 8px"><small><strong>BioImage Archive</strong></small></div>
                 <div class="col-sm-5"><small><strong>Study</strong>:</small></div>

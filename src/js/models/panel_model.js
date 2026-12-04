@@ -11,6 +11,26 @@
     // ------------------------ Panel -----------------------------------------
     // Simple place-holder for each Panel. Will have E.g. imageId, rendering options etc
     // Attributes can be added as we need them.
+    // Loads an image URL (cross-origin) and returns it as a data: URL, which canvas export code can use
+    function urlToDataUrl(url) {
+        return new Promise((resolve, reject) => {
+            let img = new Image();
+            img.crossOrigin = "Anonymous";
+            img.onload = function() {
+                let canvas = document.createElement('canvas');
+                canvas.width = img.width;
+                canvas.height = img.height;
+                let ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0);
+                resolve(canvas.toDataURL());
+            };
+            img.onerror = function(err) {
+                reject(err);
+            };
+            img.src = url;
+        });
+    }
+
     export var Panel = Backbone.Model.extend({
 
         // see setFigureModel() below
@@ -1107,7 +1127,8 @@
         },
 
         is_big_image: function() {
-            return this.get('orig_width') * this.get('orig_height') > MAX_PLANE_SIZE;
+            // web images are always loaded whole (capped in size by web_image.js)
+            return !this.get('web') && this.get('orig_width') * this.get('orig_height') > MAX_PLANE_SIZE;
         },
 
         get_zarr_img_src: async function(force_no_padding, targetSize) {
@@ -1148,6 +1169,9 @@
 
         get_img_src: async function(force_no_padding) {
             // async function since zarr src is the rendered image data
+            if (this.get("web")) {
+                return urlToDataUrl(this.get("web").src);
+            }
             if (this.get("zarr")) {
                 // use current size to choose resolution level...
                 let targetSize = 4 * Math.max(this.get('width'), this.get('height'));
@@ -1210,22 +1234,7 @@
             }
 
             // We want to return data: src. Load the URL to canvas and render to data: URL
-            return new Promise((resolve, reject) => {
-                let img = new Image();
-                img.crossOrigin = "Anonymous";
-                img.onload = function() {
-                    let canvas = document.createElement('canvas');
-                    canvas.width = img.width;
-                    canvas.height = img.height;
-                    let ctx = canvas.getContext('2d');
-                    ctx.drawImage(img, 0, 0);
-                    resolve(canvas.toDataURL());
-                };
-                img.onerror = function(err) {
-                    reject(err);
-                };
-                img.src = imgUrl;
-            });
+            return urlToDataUrl(imgUrl);
         },
 
         async get_viewport_src() {

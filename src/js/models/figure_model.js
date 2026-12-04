@@ -13,6 +13,7 @@
         normalizeZProjectionBounds} from "../views/util";
     import { loadZarrForPanel } from "./zarr_utils";
     import { fetchBiadMetadata } from "./biad";
+    import { isWebImageUrl, fetchWebImage, loadWebImage } from "./web_image";
     import { newGroupId, panelsBBox } from "./groups";
 
     // Version of the json file we're saving.
@@ -577,6 +578,10 @@
             var invalidIds = [];
             for (var i=0; i<iIds.length; i++) {
                 console.log("Adding image", iIds[i]);
+                if (isWebImageUrl(iIds[i])) {
+                    this.importWebImage(iIds[i].trim(), coords, i);
+                    continue;
+                }
                 if (iIds[i].includes("http")) {
                     this.importZarrImage(iIds[i], coords, i);
                     continue;
@@ -665,6 +670,24 @@
             // We do some additional processing in Panel.parse()
             this.panels.create(panel_json, {'parse': true}).set('selected', true);
             this.notifySelectionChange();
+        },
+
+        // A plain web image (Commons file or CORS-enabled JPG/PNG): one RGB plane, no channels, no pixel size
+        importWebImage: async function(url, coords, index) {
+            this.set('loading_count', this.get('loading_count') + 1);
+            try {
+                const web = await fetchWebImage(url),
+                    img = await loadWebImage(web.src),
+                    panel_json = {imageId: url, name: web.title || url, orig_width: img.naturalWidth, orig_height: img.naturalHeight,
+                        sizeZ: 1, theZ: 0, sizeT: 1, theT: 0, channels: [], rdefs: {model: "color"}, pixelsType: "uint8", web};
+                this.updateCoordsAndPanelCoords(panel_json, coords, index);
+                this.panels.create(panel_json, {'parse': true}).set('selected', true);
+                this.notifySelectionChange();
+            } catch (err) {
+                figureConfirmDialog("Image Load Error", err.message, ["OK"]);
+            } finally {
+                this.set('loading_count', this.get('loading_count') - 1);
+            }
         },
 
         importImage: function(imgDataUrl, coords, baseUrl, index) {

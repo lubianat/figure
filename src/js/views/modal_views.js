@@ -483,7 +483,7 @@ import { hideModal } from "./util";
             $("#addImagesModal").on("focus",
                 function() {
                     if (window.APP_SERVED_BY_OMERO) {
-                        $('#addImagesModal input.imgIds').attr("placeholder", "OMERO Image IDs or OME-Zarr URL");
+                        $('#addImagesModal input.imgIds').attr("placeholder", "OMERO Image IDs, OME-Zarr or image URL (Commons, JPG/PNG)");
                     }
                     setTimeout(function(){
                         $('#addImagesModal input.imgIds').trigger("focus");
@@ -507,7 +507,7 @@ import { hideModal } from "./util";
                 submitBtn.attr("title", "Add Images to figure");
             } else {
                 submitBtn.attr("disabled", "disabled");
-                submitBtn.attr("title", "Enter a valid image ID or OME-Zarr URL");
+                submitBtn.attr("title", "Enter a valid image ID, OME-Zarr or image URL");
             }
         },
 

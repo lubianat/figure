@@ -88,23 +88,23 @@
           </div>
           <div class="modal-body" style="padding: 25px 25px 35px 25px">
             <p>To get started...</p>
-            <div
-              style="
-                margin-left: auto;
-                margin-right: auto;
-                display: block;
-                width: 70%;
-              "
-            >
-              <!-- Two buttons - use different elements in different ways -->
+            <div class="d-flex justify-content-center gap-3">
+              <!-- use different elements in different ways -->
               <button type="button" class="new_figure btn btn-lg btn-primary">
                 Create New File
               </button>
+              <button type="button" class="open_figure btn btn-lg btn-primary">
+                Open File
+              </button>
+              <!-- Bootstrap swaps this modal for the Add Images one -->
               <button
                 type="button"
-                class="open_figure btn btn-lg btn-primary float-end"
+                class="btn btn-lg btn-primary"
+                data-bs-toggle="modal"
+                data-bs-target="#addImagesModal"
+                title="OMERO IDs, OME-Zarr, Wikimedia Commons, iNaturalist or image URLs"
               >
-                Open File
+                Add Image
               </button>
             </div>
           </div>
@@ -749,7 +749,7 @@
                 <input
                   type="text"
                   class="form-control imgIds"
-                  placeholder="OME-Zarr image URL"
+                  placeholder="OME-Zarr, Wikimedia Commons, iNaturalist or image URL"
                 />
               </div>
             </div>

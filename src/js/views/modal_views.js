@@ -483,7 +483,7 @@ import { hideModal } from "./util";
             $("#addImagesModal").on("focus",
                 function() {
                     if (window.APP_SERVED_BY_OMERO) {
-                        $('#addImagesModal input.imgIds').attr("placeholder", "OMERO Image IDs, OME-Zarr or image URL (Commons, JPG/PNG)");
+                        $('#addImagesModal input.imgIds').attr("placeholder", "OMERO Image IDs, OME-Zarr, Wikimedia Commons, iNaturalist or image URL");
                     }
                     setTimeout(function(){
                         $('#addImagesModal input.imgIds').trigger("focus");

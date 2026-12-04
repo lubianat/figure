@@ -49,23 +49,29 @@
                 </small></div>
                 <div class="col-sm-5"><small><strong>Pixels Type</strong>:</small></div>
                 <div class="col-sm-7"><small><%= pixelsType %></small></div>
-                <% if (obj.biad) { var b = obj.biad; %>
+                <% if (obj.biad) { var b = obj.biad;
+                    // button that adds value as a label to the selected panel(s)
+                    function add(v) { %><button type="button" class="btn btn-link btn-sm p-0 ms-1 add-label" data-label="<%- v %>" title="Add as label (position, size and colour from the Labels tab)"><i class="bi-plus-circle"></i></button><% } %>
                 <div class="clearfix"></div>
                 <div class="col-sm-12" style="margin-top: 8px"><small><strong>BioImage Archive</strong></small></div>
                 <div class="col-sm-5"><small><strong>Study</strong>:</small></div>
-                <div class="col-sm-7"><small><a target="_blank" href="<%- b.links.study %>"><%- b.accession %></a>
-                    <% if (b.study_title) { %>: <%- b.study_title %><% } %></small></div>
+                <div class="col-sm-7"><small><a target="_blank" href="<%- b.links.study %>"><%- b.accession %></a><% add(b.accession) %>
+                    <% if (b.study_title) { %>: <%- b.study_title %><% add(b.study_title) %><% } %></small></div>
                 <% if (b.license) { %>
                 <div class="col-sm-5"><small><strong>License</strong>:</small></div>
-                <div class="col-sm-7"><small><a target="_blank" href="<%- b.license.uri %>"><%- b.license.label %></a></small></div>
+                <div class="col-sm-7"><small><a target="_blank" href="<%- b.license.uri %>"><%- b.license.label %></a><% add(b.license.label) %></small></div>
                 <% } %>
                 <div class="col-sm-5"><small><strong>DOI</strong>:</small></div>
-                <div class="col-sm-7"><small><a target="_blank" href="https://doi.org/<%- b.doi %>"><%- b.doi %></a></small></div>
+                <div class="col-sm-7"><small><a target="_blank" href="https://doi.org/<%- b.doi %>"><%- b.doi %></a><% add(b.doi) %></small></div>
+                <% _.each({Organism: b.organism, 'Imaging method': b.imaging_method}, function(v, k) { if (v) { %>
+                <div class="col-sm-5"><small><strong><%- k %></strong>:</small></div>
+                <div class="col-sm-7"><small><%- v %><% add(v) %></small></div>
+                <% } }) %>
                 <% if (b.file_path) { %>
                 <div class="col-sm-5"><small><strong>Source file</strong>:</small></div>
                 <div class="col-sm-7" style="word-break: break-all"><small>
                     <% if (b.links.download) { %><a target="_blank" href="<%- b.links.download %>"><%- b.file_path.join(", ") %></a>
-                    <% } else { %><%- b.file_path.join(", ") %><% } %></small></div>
+                    <% } else { %><%- b.file_path.join(", ") %><% } %><% add(b.file_path.join(", ")) %></small></div>
                 <% } %>
                 <% if (obj.commons_ok) { %>
                 <div class="col-sm-12" style="margin: 4px 0">
@@ -79,7 +85,7 @@
                 <div class="col-sm-12"><details><summary><small>File list row</small></summary>
                     <table class="table table-condensed"><tbody>
                     <% _.each(b.file_list_row, function(v, k) { %>
-                        <tr><td><small><%- k %></small></td><td style="word-break: break-word"><small><%- v %></small></td></tr>
+                        <tr><td><small><%- k %></small></td><td style="word-break: break-word"><small><%- v %></small><% if (v !== "" && v != null) add(v) %></td></tr>
                     <% }) %>
                     </tbody></table></details></div>
                 <% } %>

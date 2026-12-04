@@ -38,7 +38,21 @@ var InfoPanelView = Backbone.View.extend({
         "blur .xywh_form input": "handle_xywh",
         "keyup .xywh_form input": "handle_xywh",
         "click .setAspectRatio": "lockAspectRatio",
-        "click .commons-upload": "commons_upload"
+        "click .commons-upload": "commons_upload",
+        "click .add-label": "add_label"
+    },
+
+    // Metadata value -> label, styled like the Labels tab's "new label" form
+    add_label: function(event) {
+        const $form = $('#labelsTab .new-label-form'),
+            label = {
+                // escape markdown and [expressions]
+                text: event.currentTarget.dataset.label.replace(/([\\_*`\[])/g, "\\$1"),
+                size: parseInt($('.font-size', $form).text(), 10) || 12,
+                position: $('.label-position i:first', $form).attr('data-position') || 'top',
+                color: $('.label-color span:first', $form).attr('data-color') || '000000',
+            };
+        this.models.forEach(m => m.add_labels([label]));
     },
 
     commons_upload: function() {

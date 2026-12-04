@@ -37,7 +37,7 @@
             this.listenTo(this.model,
                 'change:x change:y change:width change:height change:zoom change:dx change:dy change:rotation change:vertical_flip change:horizontal_flip',
                 this.render_layout);
-            this.listenTo(this.model, 'change:scalebar change:pixel_size_x change:expansion_factor change:scalebar_exm', this.render_scalebar);
+            this.listenTo(this.model, 'change:scalebar change:pixel_size_x change:expansion_factor', this.render_scalebar);
             this.listenTo(this.model, 'change:colorbar change:channels', this.render_colorbar);
             this.listenTo(this.model,
                 'change:zoom change:dx change:dy change:width change:height change:channels change:theZ change:theT change:z_start change:z_end change:z_projection change:proj_max_size change:z_projection_type change:auto_boost change:min_export_dpi change:pixel_range change:vertical_flip change:horizontal_flip',
@@ -358,6 +358,8 @@
             this.scalebars = scalebarsOf(this.model.toJSON());
             this.scalebars.forEach(({sb}) => {
                 var sb_json = _.pick(sb, 'position', 'color', 'length', 'height', 'margin', 'font_size', 'show_label', 'suffix');
+                sb_json.stack = sb.stack || 0;
+                sb_json.edge = !!sb.edge;
                 sb_json.symbol = sb.units;
                 // Use global LENGTH_UNITS to get symbol for unit.
                 if (LENGTH_UNITS && LENGTH_UNITS[sb.units]){

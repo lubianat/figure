@@ -27,11 +27,11 @@ Use upstream's existing `?image=` parameter, which can be repeated. It takes Zar
   - Trade-offs: a few hundred ms more CPU on a slow load (tile copies, the extra per-tile render, JPEG frames). Projections fill in more coarsely, because a tile appears only once all its Z planes are in. Large chunks (1024 px and up) fill in only a few steps.
 
 ### Expansion microscopy
-- **Labels tab > Scalebar > Expansion microscopy**, collapsed by default. Set the **expansion factor** (e.g. 4) to get two scale bars:
-  - the usual bar, now labelled **measured**: the size as imaged, in the expanded sample;
-  - a **pre-expansion** bar: the biological size, measured ÷ factor. It has its own length (by default the main length ÷ factor, rounded to 1, 2 or 5) and its own corner (by default the opposite side). Its style comes from the main bar.
-- Either bar can be hidden. Clearing the factor goes back to a single, plainly labelled bar.
-- Saved in the figure as panel `expansion_factor` and `scalebar_exm: {show, length, position}`. Both bars appear in the canvas, the jsPDF export and the browser PNG/TIFF export.
+- **Labels tab > Scalebar > Expansion microscopy**, collapsed by default. The **expansion factor** (e.g. 4) is its only setting. With it set, the scalebar becomes two bars in the same corner:
+  - the usual bar, labelled e.g. **10 µm (expanded)**: the size as imaged, in the expanded sample;
+  - stacked just inside it, a plainly labelled bar (e.g. **2 µm**) for the biological size: expanded ÷ factor. Only the expanded bar carries a note, so the unmarked number is the real size. Its length is derived, not entered: the main length ÷ factor, rounded down to 1, 2, 2.5 or 5 × 10ⁿ. Its style comes from the main bar.
+- Hiding the scalebar hides both. Clearing the factor goes back to one plainly labelled bar.
+- Saved in the figure as panel `expansion_factor`. Both bars appear in the canvas, the jsPDF export and the browser PNG/TIFF export.
 
 ## proto/0.6-web-images
 

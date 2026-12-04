@@ -436,12 +436,13 @@ function drawScalebar(doc, panel) {
     const position = sb.position || "bottomright";
     const barHeight = sb.height !== undefined ? sb.height : 3;
     const halfHeight = Math.floor(barHeight / 2);
+    const stack = sb.stack || 0;   // ExM: biological-size bar stacked inside the expanded one
 
     let lx, ly, align = "left";
-    if (position === "topleft") { lx = x + spacer; ly = y + spacer + halfHeight; }
-    else if (position === "topright") { lx = x + width - spacer; ly = y + spacer + halfHeight; align = "right"; }
-    else if (position === "bottomleft") { lx = x + spacer; ly = y + height - spacer - halfHeight; }
-    else { lx = x + width - spacer; ly = y + height - spacer - halfHeight; align = "right"; } // bottomright
+    if (position === "topleft") { lx = x + spacer; ly = y + spacer + stack + halfHeight; }
+    else if (position === "topright") { lx = x + width - spacer; ly = y + spacer + stack + halfHeight; align = "right"; }
+    else if (position === "bottomleft") { lx = x + spacer; ly = y + height - spacer - stack - halfHeight; }
+    else { lx = x + width - spacer; ly = y + height - spacer - stack - halfHeight; align = "right"; } // bottomright
 
     let pixelSizeX = panel.pixel_size_x;
     if (panel.zoom_level_scale) pixelSizeX = pixelSizeX / panel.zoom_level_scale;
@@ -472,11 +473,12 @@ function drawScalebar(doc, panel) {
         const parsedFontSize = parseInt(sb.font_size, 10);
         if (!isNaN(parsedFontSize)) fontSize = parsedFontSize;
 
-        let textY = position.includes("bottom") ? ly - fontSize - 5 : ly + 5;
+        // text is drawn centred on textY: below a top bar it needs half its size of room, or it covers the bar
+        let textY = position.includes("bottom") ? ly - fontSize - 5 : ly + 3 + fontSize / 2;
         const sign = position === "bottomleft" || position === "bottomright" ? -1 : 1;
 
-        // ExM labels are long: anchor them at the bar's corner end so they stay inside the panel
-        if (sb.suffix) drawPageText(doc, label, lx, textY + sign * halfHeight, fontSize, rgb, align);
+        // ExM labels line up: anchor them at the bar's corner end so they stay inside the panel
+        if (sb.edge) drawPageText(doc, label, lx, textY + sign * halfHeight, fontSize, rgb, align);
         else drawPageText(doc, label, (lx + lxEnd) / 2, textY + sign * halfHeight, fontSize, rgb, "center");
     }
 }

@@ -4,7 +4,6 @@ import _ from "underscore";
 import $ from "jquery";
 
 import scalebar_form_template from '../../templates/scalebar_form.template.html?raw';
-import { defaultExmScalebar } from "../models/exm";
 
 
 // Created new for each selection change
@@ -21,7 +20,7 @@ var ScalebarFormView = Backbone.View.extend({
         var self = this;
 
         this.models.forEach(function(m){
-            self.listenTo(m, 'change:scalebar change:pixel_size_x change:scalebar_label change:expansion_factor change:scalebar_exm', self.render);
+            self.listenTo(m, 'change:scalebar change:pixel_size_x change:scalebar_label change:expansion_factor', self.render);
         });
 
         // this.$el = $("#scalebar_form");
@@ -36,33 +35,17 @@ var ScalebarFormView = Backbone.View.extend({
         "keypress .pixel_size_input"  : "enter_pixel_size",
         "blur .pixel_size_input"  : "save_pixel_size",
         "keyup input[type='number']"  : "handle_keyup",
-        "change .exm-details input, .exm-details select": "save_exm",
+        "change .exm-factor": "save_exm",
         "keydown .exm-details input": function(e) {
             // Enter here must not submit the main scalebar form (which would show the main bar)
             if (e.key === "Enter") { e.preventDefault(); this.save_exm(); }
         },
      },
 
-    // Expansion factor and the pre-expansion bar (see models/exm.js)
+    // The expansion factor is the only ExM setting (see models/exm.js)
     save_exm: function() {
-        const $d = $('.exm-details', this.$el),
-            f = parseFloat($('.exm-factor', $d).val()),
-            factor = f > 0 && f !== 1 ? f : null;
-        this.models.forEach(m => {
-            let exm = m.get('scalebar_exm');
-            if (factor && !exm) exm = defaultExmScalebar(m.get('scalebar'), factor);
-            if (factor && $('.exm-show', $d).length) {
-                exm = {...exm, show: $('.exm-show', $d).prop('checked'),
-                    length: parseFloat($('.exm-length', $d).val()) || exm.length,
-                    position: $('.exm-position', $d).val()};
-            }
-            // the pre-expansion bar takes its style from the main bar, which may not exist yet
-            if (factor && !m.get('scalebar')) {
-                m.save_scalebar({show: false, length: 10, units: m.get('pixel_size_x_unit') || "MICROMETER",
-                    position: "bottomright", color: "FFFFFF", show_label: true, font_size: 10, height: 3, margin: 10});
-            }
-            m.save({expansion_factor: factor, scalebar_exm: exm});
-        });
+        const f = parseFloat($('.exm-factor', this.$el).val());
+        this.models.forEach(m => m.save('expansion_factor', f > 0 && f !== 1 ? f : null));
     },
 
     handle_keyup: function (event) {
@@ -247,7 +230,6 @@ var ScalebarFormView = Backbone.View.extend({
         json.margin = json.margin ?? 10;
         const first = this.models.first ? this.models.first() : this.models[0];
         json.expansion_factor = first?.get('expansion_factor') || "";
-        json.exm = first?.get('scalebar_exm') || {};
 
         var html = this.template(json);
         this.$el.html(html);

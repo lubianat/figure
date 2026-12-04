@@ -148,7 +148,7 @@ function scalebarBarOps(p, sb, pixelSize) {
         half = Math.floor((sb.height ?? 3) / 2),
         right = position.endsWith("right"),
         lx = right ? x + width - spacer : x + spacer;
-    let ly = position.startsWith("top") ? y + spacer + half : y + height - spacer - half;
+    let ly = position.startsWith("top") ? y + spacer + (sb.stack ?? 0) + half : y + height - spacer - (sb.stack ?? 0) - half;
     const pixelUnit = p.get("pixel_size_x_unit"),
         unit = sb.units || pixelUnit,
         convert = LENGTH_UNITS[unit] && LENGTH_UNITS[pixelUnit] ? LENGTH_UNITS[unit].microns / LENGTH_UNITS[pixelUnit].microns : 1,
@@ -161,8 +161,8 @@ function scalebarBarOps(p, sb, pixelSize) {
             symbol = LENGTH_UNITS[unit]?.symbol || unit;
         ly = position.startsWith("bottom") ? ly - size - 5 - half : ly + 5 + half;
         ops.push({type: "text", segs: [{text: `${sb.length} ${symbol}${sb.suffix}`}], size, color,
-            // ExM labels are long: anchor them at the bar's corner end so they stay inside the panel
-            x: sb.suffix ? lx : (lx + lxEnd) / 2, y: ly, align: sb.suffix ? (right ? "right" : "left") : "center", rot: 0});
+            // ExM labels line up: anchor them at the bar's corner end so they stay inside the panel
+            x: sb.edge ? lx : (lx + lxEnd) / 2, y: ly, align: sb.edge ? (right ? "right" : "left") : "center", rot: 0});
     }
     return ops;
 }

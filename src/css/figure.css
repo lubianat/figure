@@ -381,7 +381,7 @@
     .label_bottomleft .scalebar-label, .label_bottomright .scalebar-label {
         bottom: 4px;
     }
-    /* ExM labels ("... (pre-expansion)") are long: one line, anchored at the bar's corner end */
+    /* ExM labels: one line, anchored at the bar's corner end, so the stacked labels line up */
     .scalebar-label.edge {
         width: auto;
         white-space: nowrap;

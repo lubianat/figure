@@ -21,7 +21,7 @@ Use upstream's existing `?image=` parameter, which can be repeated. It takes Zar
 ## proto/0.6-web-images
 
 ### Web images
-Add them with `?image=`, the **Add Images** dialog, or the new **Add Image** button in the welcome dialog.
+Add them with `?image=`, or via **Add Images** (toolbar, or the new **Add Image** button in the welcome dialog). There, OME-Zarr stays the main input; plain 2D images go under a separate, collapsed **Add a complementary image** section.
 - **Wikimedia Commons:** a file page (`commons.wikimedia.org/wiki/File:…`) or an `upload.wikimedia.org` URL, original or thumbnail.
   - **Info tab:** title, author, date, description, licence and the usual credit line ("Author, licence, via Wikimedia Commons"), each with an ⊕ add-as-label button.
   - **TIFF:** Commons' own JPEG rendering is used, so no TIFF decoder is needed.

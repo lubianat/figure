@@ -11,6 +11,7 @@ import paper_setup_modal_template from '../../templates/modal_dialogs/paper_setu
 import FigureModel from "../models/figure_model";
 import FigureColorPicker from "../views/colorpicker";
 import { hideModal } from "./util";
+import { isWebImageUrl } from "../models/web_image";
 
     export const DpiModalView = Backbone.View.extend({
 
@@ -472,6 +473,24 @@ import { hideModal } from "./util";
             "click .btn-primary": "addImages",
             "keyup .imgIds": "keyPressed",
             "paste .imgIds": "keyPressed",
+            "click .add-web": "addWebImage",
+            "keydown .webUrl": function(e) {
+                $(".web-url-error", this.$el).hide();
+                if (e.key === "Enter") { e.preventDefault(); this.addWebImage(); }
+            },
+        },
+
+        // Complementary 2D image (Commons, iNaturalist, JPG/PNG): same import path, its own input
+        addWebImage: function() {
+            const $input = $('input.webUrl', this.$el),
+                url = $input.val().trim();
+            if (!isWebImageUrl(url)) {
+                $(".web-url-error", this.$el).show();
+                return;
+            }
+            $input.val("");
+            this.modal.hide();
+            this.model.addImages([url]);
         },
 
         initialize: function(options) {
@@ -483,7 +502,7 @@ import { hideModal } from "./util";
             $("#addImagesModal").on("focus",
                 function() {
                     if (window.APP_SERVED_BY_OMERO) {
-                        $('#addImagesModal input.imgIds').attr("placeholder", "OMERO Image IDs, OME-Zarr, Wikimedia Commons, iNaturalist or image URL");
+                        $('#addImagesModal input.imgIds').attr("placeholder", "OMERO Image IDs or OME-Zarr URL");
                     }
                     setTimeout(function(){
                         $('#addImagesModal input.imgIds').trigger("focus");
@@ -507,7 +526,7 @@ import { hideModal } from "./util";
                 submitBtn.attr("title", "Add Images to figure");
             } else {
                 submitBtn.attr("disabled", "disabled");
-                submitBtn.attr("title", "Enter a valid image ID, OME-Zarr or image URL");
+                submitBtn.attr("title", "Enter a valid image ID or OME-Zarr URL");
             }
         },
 

@@ -102,7 +102,7 @@
                 class="btn btn-lg btn-primary"
                 data-bs-toggle="modal"
                 data-bs-target="#addImagesModal"
-                title="OMERO IDs, OME-Zarr, Wikimedia Commons, iNaturalist or image URLs"
+                title="Add OME-Zarr images (and complementary photos from Commons or iNaturalist)"
               >
                 Add Image
               </button>
@@ -749,9 +749,28 @@
                 <input
                   type="text"
                   class="form-control imgIds"
-                  placeholder="OME-Zarr, Wikimedia Commons, iNaturalist or image URL"
+                  placeholder="OME-Zarr image URL"
                 />
               </div>
+              <!-- secondary: plain 2D images that complement the OME-Zarr data, handled by AddImagesModalView -->
+              <details class="mt-3">
+                <summary class="small text-muted">Add a complementary image (photo, drawing, reference)</summary>
+                <p class="small mt-2 mb-1">
+                  A plain 2D image from Wikimedia Commons, iNaturalist, or any JPG/PNG URL.
+                  Its credit and licence are kept (see Image Sources).
+                </p>
+                <div class="input-group input-group-sm">
+                  <input
+                    type="text"
+                    class="form-control webUrl"
+                    placeholder="Commons file, iNaturalist observation or image URL"
+                  />
+                  <button type="button" class="btn btn-outline-primary add-web">Add</button>
+                </div>
+                <div class="invalid-feedback web-url-error">
+                  Not a Commons, iNaturalist or JPG/PNG/GIF/WebP URL.
+                </div>
+              </details>
             </div>
             <div class="modal-footer">
               <button

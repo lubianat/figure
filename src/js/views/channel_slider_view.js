@@ -5,6 +5,7 @@ import $ from "jquery";
 
 import FigureLutPicker from "../views/lutpicker";
 import FigureColorPicker from "../views/colorpicker";
+import { scaleWindow } from "../models/brightness.js";
 
 import channel_slider_template from '../../templates/channel_slider.template.html?raw';
 import checkbox_template from '../../templates/checkbox_template.html?raw';
@@ -37,6 +38,7 @@ var ChannelSliderView = Backbone.View.extend({
         "mousemove .ch_end_slider": "end_slider_mousemove",
         "change #hiloCheckbox": "handle_hilo_checkbox",
         "change #autoBoostCheckbox": "handle_auto_boost",
+        "click .brightness": "handle_brightness",
     },
 
     start_slider_mousemove: function(event) {
@@ -308,6 +310,13 @@ var ChannelSliderView = Backbone.View.extend({
 
     handle_auto_boost: function(event) {
         this.models.forEach(m => m.save('auto_boost', event.target.checked));
+    },
+
+    // Narrow (brighter) or widen (dimmer) every active channel's window, one save per panel
+    handle_brightness: function(event) {
+        const factor = parseFloat(event.currentTarget.dataset.factor);
+        this.models.forEach(m => m.save_channels(
+            m.get('channels').map(ch => ch.active ? {window: scaleWindow(ch.window, factor)} : {})));
     },
 
     loadCheckboxState: function() {

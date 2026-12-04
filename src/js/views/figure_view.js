@@ -4,6 +4,7 @@
     import $ from "jquery";
     import * as bootstrap from 'bootstrap'
     import Mousetrap from "mousetrap";
+    import { figureToPng } from "./figure_export";
     import _ from "underscore";
     import backboneMousetrap from "./backbone.mousetrap"
 
@@ -30,6 +31,7 @@
         downloadAsFile} from "./util";
     import {buildFigurePdf} from "../export/figure_to_pdf";
     const RELEASE_VERSION = import.meta.env.VITE_VERSION;
+    const EXPORT_DPI = 300;
 
     // This extends Backbone to support keyboardEvents
     backboneMousetrap(_, Backbone, Mousetrap);
@@ -315,6 +317,11 @@
                 "to OMERO": "OMERO"};
             exportOption = opts[export_opt];
 
+            // PNG is drawn by figure_export.js (Zarr panels re-rendered at up to 300 dpi)
+            if (export_opt === "PNG (browser)") {
+                this.export_png_in_browser();
+                return;
+            }
             // Standalone app OR if jsPDF export is selected...
             if (!window.APP_SERVED_BY_OMERO || export_opt === "jsPDF") {
                 this.export_pdf_in_browser();
@@ -323,6 +330,22 @@
 
             var url = MAKE_WEBFIGURE_URL;
             this.run_export_script(url, exportOption);
+        },
+
+        export_png_in_browser: async function() {
+            const $btn = $(".export_pdf").prop("disabled", true),
+                name = this.model.get('figureName') || "figure";
+            try {
+                const a = document.createElement("a");
+                a.href = await figureToPng(this.model, EXPORT_DPI);
+                a.download = name + ".png";
+                a.click();
+            } catch (err) {
+                console.error(err);
+                alert("PNG export failed: " + err);
+            } finally {
+                $btn.prop("disabled", false);
+            }
         },
 
         // Client-side PDF export (single page, panels + labels only for now)

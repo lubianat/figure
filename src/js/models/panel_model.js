@@ -1138,11 +1138,10 @@
                 this.get('auto_boost'));
         },
 
-        // PNG data URL of the panel's exact viewport at native (full) resolution. Zarr only.
-        get_zarr_full_res_src: function() {
-            const rect = this.getViewportAsRect();
+        // PNG data URL of a region (default: the panel's exact viewport) at targetSize (default: native). Zarr only.
+        get_zarr_full_res_src: function(rect = this.getViewportAsRect(), targetSize = Math.max(rect.width, rect.height)) {
             return renderZarrToSrc(this.get('imageId'), this.get('zarr'), this.get('theZ'), this.get('theT'), this.get('channels'),
-                rect, Math.max(rect.width, rect.height),
+                rect, targetSize,
                 this.get('z_projection') ? {start: this.get('z_start'), end: this.get('z_end'), type: this.get('z_projection_type')} : null,
                 this.get('auto_boost'));
         },

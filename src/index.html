@@ -1689,14 +1689,14 @@
               </button>
               <button
                 type="button"
-                class="btn btn-success btn-sm dropdown-toggle dropdown-toggle-split omero_only_element"
+                class="btn btn-success btn-sm dropdown-toggle dropdown-toggle-split"
                 data-bs-toggle="dropdown"
                 aria-expanded="false"
               >
                 <span class="visually-hidden">Toggle Dropdown</span>
               </button>
               <ul
-                class="dropdown-menu dropdown-menu-end export_options omero_only_element"
+                class="dropdown-menu dropdown-menu-end export_options"
                 role="menu"
               >
                 <!-- NB: data-export-option attr used to label export button & handled by js on click -->
@@ -1711,7 +1711,7 @@
                     PDF</a
                   >
                 </li>
-                <li>
+                <li class="omero_only_element">
                   <a
                     class="dropdown-item"
                     href="#"
@@ -1722,7 +1722,7 @@
                     PDF with images</a
                   >
                 </li>
-                <li>
+                <li class="omero_only_element">
                   <a
                     class="dropdown-item"
                     href="#"
@@ -1733,7 +1733,7 @@
                     TIFF (300 dpi)</a
                   >
                 </li>
-                <li>
+                <li class="omero_only_element">
                   <a
                     class="dropdown-item"
                     href="#"
@@ -1744,7 +1744,7 @@
                     TIFF with images</a
                   >
                 </li>
-                <li>
+                <li class="omero_only_element">
                   <a
                     class="dropdown-item"
                     href="#"
@@ -1755,7 +1755,7 @@
                     New OMERO Image</a
                   >
                 </li>
-                <li>
+                <li class="omero_only_element">
                   <a
                     class="dropdown-item"
                     href="#"
@@ -1764,6 +1764,17 @@
                   >
                     <i class="bi-check-lg" style="visibility: hidden"></i>
                     PDF (browser-generated with jsPDF)</a
+                  >
+                </li>
+                <li>
+                  <a
+                    class="dropdown-item"
+                    href="#"
+                    data-export-option="PNG (browser)"
+                    title="Download one PNG of the whole figure, drawn in the browser (Zarr panels re-rendered at up to 300 dpi)"
+                  >
+                    <i class="bi-check-lg" style="visibility: hidden"></i>
+                    PNG (browser, 300 dpi)</a
                   >
                 </li>
               </ul>

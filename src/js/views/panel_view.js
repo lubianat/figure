@@ -50,6 +50,8 @@
             this.model.on('drag_resize', this.drag_resize, this);
             // Export tab asks the view, since labels, scalebar and ROIs live in the DOM
             this.listenTo(this.model, 'export_png', (resolve, reject) => this.export_png().then(resolve, reject));
+            // Figure export draws ROIs from the shape editor's svg
+            this.listenTo(this.model, 'shapes_svg', cb => cb(this.$panel_canvas.find('svg')[0]));
 
             // Used for rendering labels against page_color background
             if (opts.page_color) {

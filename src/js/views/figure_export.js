@@ -4,6 +4,7 @@
 // ponytail: no colorbars; add a 'colorbar' op porting draw_colorbar if needed.
 import * as marked from "marked";
 import DOMPurify from "dompurify";
+import { scalebarsOf } from "../models/exm.js";
 
 const SPACER = 5;
 const FONT = "Helvetica, Arial, sans-serif";
@@ -134,9 +135,13 @@ function labelOps(p, pageColor) {
     return ops;
 }
 
+// One bar per scalebarsOf() entry: ExM panels can have a measured and a pre-expansion bar
 function scalebarOps(p) {
-    const sb = p.get("scalebar");
-    if (!sb?.show || !(p.get("pixel_size_x") > 0)) return [];
+    return scalebarsOf(p.toJSON()).flatMap(({sb, pixel_size_x}) => scalebarBarOps(p, sb, pixel_size_x));
+}
+
+function scalebarBarOps(p, sb, pixelSize) {
+    if (!sb?.show || !(pixelSize > 0)) return [];
     const x = p.get("x"), y = p.get("y"), width = p.get("width"), height = p.get("height"),
         spacer = sb.margin ?? 10,
         position = sb.position || "bottomright",
@@ -147,7 +152,7 @@ function scalebarOps(p) {
     const pixelUnit = p.get("pixel_size_x_unit"),
         unit = sb.units || pixelUnit,
         convert = LENGTH_UNITS[unit] && LENGTH_UNITS[pixelUnit] ? LENGTH_UNITS[unit].microns / LENGTH_UNITS[pixelUnit].microns : 1,
-        length = convert * (sb.length / p.get("pixel_size_x")) * width / p.getViewportAsRect().width,
+        length = convert * (sb.length / pixelSize) * width / p.getViewportAsRect().width,
         lxEnd = right ? lx - length : lx + length,
         color = sb.color,
         ops = [{type: "line", x1: lx, y1: ly, x2: lxEnd, y2: ly, width: sb.height ?? 3, color}];
@@ -155,8 +160,9 @@ function scalebarOps(p) {
         const size = parseInt(sb.font_size) || 10,
             symbol = LENGTH_UNITS[unit]?.symbol || unit;
         ly = position.startsWith("bottom") ? ly - size - 5 - half : ly + 5 + half;
-        ops.push({type: "text", segs: [{text: `${sb.length} ${symbol}`}], size, color,
-            x: (lx + lxEnd) / 2, y: ly, align: "center", rot: 0});
+        ops.push({type: "text", segs: [{text: `${sb.length} ${symbol}${sb.suffix}`}], size, color,
+            // ExM labels are long: anchor them at the bar's corner end so they stay inside the panel
+            x: sb.suffix ? lx : (lx + lxEnd) / 2, y: ly, align: sb.suffix ? (right ? "right" : "left") : "center", rot: 0});
     }
     return ops;
 }

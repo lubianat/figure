@@ -381,6 +381,18 @@
     .label_bottomleft .scalebar-label, .label_bottomright .scalebar-label {
         bottom: 4px;
     }
+    /* ExM labels ("... (pre-expansion)") are long: one line, anchored at the bar's corner end */
+    .scalebar-label.edge {
+        width: auto;
+        white-space: nowrap;
+    }
+    .label_topleft .scalebar-label.edge, .label_bottomleft .scalebar-label.edge {
+        left: 0;
+    }
+    .label_topright .scalebar-label.edge, .label_bottomright .scalebar-label.edge {
+        left: auto;
+        right: 0;
+    }
 
     .edit-label-form {
         position: relative;

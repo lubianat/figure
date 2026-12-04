@@ -6,6 +6,7 @@ import { jsPDF } from "jspdf";
 import { marked } from "marked";
 import * as omezarr from "ome-zarr.js";
 import { groupLabelBox } from "../models/groups";
+import { scalebarsOf } from "../models/exm";
 
 const DEFAULT_OFFSET = 0;
 const POINT_RADIUS = 5;
@@ -390,7 +391,8 @@ async function addPanelToPdf(doc, panel) {
     doc.addImage(dataUrl, "PNG", panel.x, panel.y, panel.width, panel.height);
     drawPanelBorder(doc, panel);
     drawShapes(doc, panel);
-    drawScalebar(doc, panel);
+    // ExM panels can have a measured and a pre-expansion bar
+    for (const { sb, pixel_size_x } of scalebarsOf(panel)) drawScalebar(doc, { ...panel, scalebar: sb, pixel_size_x });
     for (const draw of computeLabelDraws(panel)) {
         drawLabel(doc, draw);
     }
@@ -464,7 +466,7 @@ function drawScalebar(doc, panel) {
         let symbol = "\u00B5m";
         if (panel.pixel_size_x_symbol) symbol = panel.pixel_size_x_symbol;
         if (scalebarUnit && UNIT_SYMBOLS[scalebarUnit]) symbol = UNIT_SYMBOLS[scalebarUnit].symbol;
-        const label = `${sb.length} ${symbol}`;
+        const label = `${sb.length} ${symbol}${sb.suffix || ""}`;
 
         let fontSize = 10;
         const parsedFontSize = parseInt(sb.font_size, 10);
@@ -473,7 +475,9 @@ function drawScalebar(doc, panel) {
         let textY = position.includes("bottom") ? ly - fontSize - 5 : ly + 5;
         const sign = position === "bottomleft" || position === "bottomright" ? -1 : 1;
 
-        drawPageText(doc, label, (lx + lxEnd) / 2, textY + sign * halfHeight, fontSize, rgb, "center");
+        // ExM labels are long: anchor them at the bar's corner end so they stay inside the panel
+        if (sb.suffix) drawPageText(doc, label, lx, textY + sign * halfHeight, fontSize, rgb, align);
+        else drawPageText(doc, label, (lx + lxEnd) / 2, textY + sign * halfHeight, fontSize, rgb, "center");
     }
 }
 

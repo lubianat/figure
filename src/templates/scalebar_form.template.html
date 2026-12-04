@@ -151,4 +151,29 @@
             <% if (show_label) print("pt") %>
         </div>
     </div>
+    <%/* Expansion microscopy: tucked away, most images are not expanded */%>
+    <details class="exm-details mt-2" <% if (expansion_factor) print("open") %>>
+        <summary class="small text-muted">Expansion microscopy</summary>
+        <div class="small mt-1">
+            <label>Expansion factor
+                <input type="number" class="form-control form-control-sm d-inline-block exm-factor" style="width: 64px"
+                    min="0" step="0.1" placeholder="e.g. 4" value="<%= expansion_factor %>">
+            </label>
+            <div class="text-muted">The bar above becomes "measured" (as imaged, in the expanded sample);
+                the pre-expansion bar shows biological size (measured &divide; factor).</div>
+            <% if (expansion_factor) { %>
+            <div class="mt-1 d-flex align-items-center gap-1">
+                <input type="checkbox" class="form-check-input exm-show" <% if (exm.show) print("checked") %>>
+                <span>Pre-expansion bar</span>
+                <input type="number" class="form-control form-control-sm exm-length" style="width: 60px" min="0" step="any" value="<%= exm.length %>">
+                <span><%= units_symbol %></span>
+                <select class="form-select form-select-sm exm-position" style="width: auto">
+                    <% _.each({topleft: "Top Left", topright: "Top Right", bottomleft: "Bottom Left", bottomright: "Bottom Right"}, function(t, v) { %>
+                    <option value="<%= v %>" <% if (v === exm.position) print("selected") %>><%= t %></option>
+                    <% }) %>
+                </select>
+            </div>
+            <% } %>
+        </div>
+    </details>
 </form>

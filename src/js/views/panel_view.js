@@ -6,6 +6,7 @@
     import DOMPurify from 'dompurify';
     import { toPng } from "html-to-image";
     import ShapeManager from "../shape_editor/shape_manager";
+    import { scalebarsOf } from "../models/exm";
 
     import figure_panel_template from '../../templates/figure_panel.template.html?raw';
     import label_template from '../../templates/labels/label.template.html?raw';
@@ -36,7 +37,7 @@
             this.listenTo(this.model,
                 'change:x change:y change:width change:height change:zoom change:dx change:dy change:rotation change:vertical_flip change:horizontal_flip',
                 this.render_layout);
-            this.listenTo(this.model, 'change:scalebar change:pixel_size_x', this.render_scalebar);
+            this.listenTo(this.model, 'change:scalebar change:pixel_size_x change:expansion_factor change:scalebar_exm', this.render_scalebar);
             this.listenTo(this.model, 'change:colorbar change:channels', this.render_colorbar);
             this.listenTo(this.model,
                 'change:zoom change:dx change:dy change:width change:height change:channels change:theZ change:theT change:z_start change:z_end change:z_projection change:proj_max_size change:z_projection_type change:auto_boost change:min_export_dpi change:pixel_range change:vertical_flip change:horizontal_flip',
@@ -194,19 +195,14 @@
                 this.shapeManager.setZoom(panel_scale * 100);
             }
 
-            // update length of scalebar
-            var sb = this.model.get('scalebar');
-            if (sb && sb.show) {
-                // this.$scalebar.css('width':);
-                var physical_length = sb.length;
+            // update length of scalebar(s): ExM panels can have a measured and a pre-expansion bar
+            (this.scalebars || []).forEach(({sb, pixel_size_x}, i) => {
                 // convert units
                 var pixel_unit = this.model.get('pixel_size_x_unit');
-                var scalebar_unit = sb.units;
-                var convert_factor = LENGTH_UNITS[scalebar_unit].microns / LENGTH_UNITS[pixel_unit].microns;
-                var sb_pixels = convert_factor * physical_length / this.model.get('pixel_size_x');
-                var sb_width = panel_scale * sb_pixels;
-                this.$scalebar.css('width', sb_width);
-            }
+                var convert_factor = LENGTH_UNITS[sb.units].microns / LENGTH_UNITS[pixel_unit].microns;
+                var sb_pixels = convert_factor * sb.length / pixel_size_x;
+                this.$scalebar.eq(i).css('width', panel_scale * sb_pixels);
+            });
             var cb = this.model.get('colorbar');
             if (cb && cb.show && (cb.position == "left" || cb.position == "right") && this.$colorbar) {
                 this.$colorbar.css('width', h);
@@ -359,25 +355,16 @@
             if (this.$scalebar) {
                 this.$scalebar.remove();
             }
-            var sb = this.model.get('scalebar');
-            if (sb && sb.show) {
-                var sb_json = {};
-                sb_json.position = sb.position;
-                sb_json.color = sb.color;
-                sb_json.length = sb.length;
-                sb_json.height = sb.height;
-                sb_json.margin = sb.margin;
-                sb_json.font_size = sb.font_size;
-                sb_json.show_label = sb.show_label;
+            this.scalebars = scalebarsOf(this.model.toJSON());
+            this.scalebars.forEach(({sb}) => {
+                var sb_json = _.pick(sb, 'position', 'color', 'length', 'height', 'margin', 'font_size', 'show_label', 'suffix');
                 sb_json.symbol = sb.units;
                 // Use global LENGTH_UNITS to get symbol for unit.
                 if (LENGTH_UNITS && LENGTH_UNITS[sb.units]){
                     sb_json.symbol = LENGTH_UNITS[sb.units].symbol;
                 }
-
-                var sb_html = this.scalebar_template(sb_json);
-                this.$el.append(sb_html);
-            }
+                this.$el.append(this.scalebar_template(sb_json));
+            });
             this.$scalebar = $(".scalebar", this.$el);
 
             // update scalebar size wrt current sizes

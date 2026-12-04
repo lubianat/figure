@@ -18,6 +18,21 @@ Use upstream's existing `?image=` parameter, which can be repeated. It takes Zar
 `?image=https://…/image.ome.zarr` or `?image=https://commons.wikimedia.org/wiki/File:…`.
 `?file=` stays for figure JSON only. An earlier version of this branch had `?file=` also open Zarr images; that was dropped.
 
+## proto/0.7-exm
+
+### Loading
+- **Zarr panels fill in chunk by chunk** while they load, like Vizarr, instead of showing only a spinner. The region is read as chunk-aligned tiles, so the requests are the same chunks as before. Each tile is drawn as soon as it arrives, and the panel shows a JPEG frame at most every 250 ms.
+  - The final PNG is unchanged: byte-identical on S-BIAD4319.
+  - Partial frames never reach the panel's saved `src`, so exports only see the finished image.
+  - Trade-offs: a few hundred ms more CPU on a slow load (tile copies, the extra per-tile render, JPEG frames). Projections fill in more coarsely, because a tile appears only once all its Z planes are in. Large chunks (1024 px and up) fill in only a few steps.
+
+### Expansion microscopy
+- **Labels tab > Scalebar > Expansion microscopy**, collapsed by default. Set the **expansion factor** (e.g. 4) to get two scale bars:
+  - the usual bar, now labelled **measured**: the size as imaged, in the expanded sample;
+  - a **pre-expansion** bar: the biological size, measured ÷ factor. It has its own length (by default the main length ÷ factor, rounded to 1, 2 or 5) and its own corner (by default the opposite side). Its style comes from the main bar.
+- Either bar can be hidden. Clearing the factor goes back to a single, plainly labelled bar.
+- Saved in the figure as panel `expansion_factor` and `scalebar_exm: {show, length, position}`. Both bars appear in the canvas, the jsPDF export and the browser PNG/TIFF export.
+
 ## proto/0.6-web-images
 
 ### Web images

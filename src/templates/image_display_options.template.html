@@ -12,11 +12,13 @@
         </button>
 
     </div>
-    <div class="btn-group image-display-options projection-options">
-        <% var proj_disabled = (!z_projection && proj_bytes_exceeded) || z_projection_disabled; %>
+    <% var proj_disabled = (!z_projection && proj_bytes_exceeded) || z_projection_disabled,
+        proj_title = proj_disabled_reason || (proj_bytes_exceeded ? 'Exceeds MAX_PROJECTION_BYTES: ' + max_projection_bytes : (z_projection ? 'Turn projection off' : 'Project Z')); %>
+    <%/* title on the group too: disabled buttons don't show tooltips in every browser */%>
+    <div class="btn-group image-display-options projection-options" title="<%- proj_title %>">
         <button type="button" class="btn btn-outline-secondary btn-sm z-projection z-projection-toggle
                 <% if(z_projection) { %>zp-btn-down<% } else if (typeof z_projection != 'boolean') { %>ch-btn-flat<% }%>"
-                title="<% if (proj_bytes_exceeded) { print('Exceeds MAX_PROJECTION_BYTES: ' + max_projection_bytes) } else { print(z_projection ? 'Turn projection off' : 'Project Z') } %>"
+                title="<%- proj_title %>"
                 <% if (proj_disabled) { %>disabled="disabled"<% } %>>
             <img src="<%= projectionIconUrl %>" />
         </button>

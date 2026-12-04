@@ -1640,12 +1640,15 @@
                 // if all panels have sizeZ == 1, don't allow z_projection
                 // Don't currently support Z_projection on Big images.
                 const z_projection_disabled = ((sum_sizeZ === this.models.length) || anyBig);
+                // shown as the tooltip of the disabled projection buttons
+                const proj_disabled_reason = sum_sizeZ === this.models.length ? "Only one Z-plane: nothing to project" :
+                    anyBig ? "Z-projection isn't available for big images (over 10 megapixels per plane)" : "";
 
                 html = this.template({
                     max_projection_bytes: any_zarr ? MAX_PROJECTION_BYTES_ZARR : MAX_PROJECTION_BYTES,
                     proj_bytes_exceeded: proj_bytes_exceeded,
                     projectionIconUrl,
-                    'z_projection_disabled': z_projection_disabled,
+                    'z_projection_disabled': z_projection_disabled, proj_disabled_reason,
                     'rotation': rotation,
                     proj_max_size, any_zarr, proj_type,
                     // Z range of the first panel; capped to the smallest sizeZ of the selection

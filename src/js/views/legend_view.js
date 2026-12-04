@@ -16,7 +16,8 @@
 
 import Backbone from "backbone";
 import $ from "jquery";
-import { showModal } from "./util";
+import { showModal, figureConfirmDialog } from "./util";
+import { sourcesMarkdown, legendWithSources, SOURCES_HEADING } from "../models/sources";
 import * as marked from "marked";
 import DOMPurify from 'dompurify';
 
@@ -41,6 +42,7 @@ export const LegendView = Backbone.View.extend({
 
         events: {
             "click .edit-legend": "editLegend",
+            "click .show-sources": "showSources",
             "click .cancel-legend": "cancelLegend",
             "click .save-legend": "saveLegend",
             "click .collapse-legend": "collapseLegend",
@@ -80,6 +82,26 @@ export const LegendView = Backbone.View.extend({
         expandLegend: function(event) {
             this.renderCollapsed(false);
             this.model.set("legend_collapsed", false);
+        },
+
+        // Where every image comes from, with credit and licence: copy it, or add it to the legend
+        // (which the PDF export prints on its info page)
+        showSources: function(event) {
+            event.preventDefault();
+            const panels = this.model.panels.map(p => p.toJSON());
+            if (!panels.length) {
+                figureConfirmDialog("Image sources", "The figure has no images yet.", ["OK"]);
+                return;
+            }
+            const md = sourcesMarkdown(panels);
+            figureConfirmDialog("Image sources", DOMPurify.sanitize(marked.parse(md.replace(SOURCES_HEADING, ""))), ["Close", "Copy", "Add to Legend"], btn => {
+                if (btn === "Copy") {
+                    navigator.clipboard.writeText(md);
+                } else if (btn === "Add to Legend") {
+                    this.model.save("legend", legendWithSources(this.model.get("legend"), panels));
+                    this.model.set("legend_collapsed", false);
+                }
+            });
         },
 
         saveLegend: function(event) {

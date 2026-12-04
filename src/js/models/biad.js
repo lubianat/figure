@@ -53,6 +53,15 @@ export async function fetchStudyAuthors(accession) {
   return names.length > 3 ? names.slice(0, 3).join(", ") + ", ''et al.''" : names.join(", ");
 }
 
+// File-list columns of the image's source file(s). Newer entries are named
+// "attributes_from_file_reference_<file uuid>", one per file reference: merge them.
+export function fileListRow(hit) {
+  const rows = (hit.additional_metadata || [])
+    .filter((a) => a.name?.startsWith("attributes_from_file_reference") && a.value?.attributes)
+    .map((a) => a.value.attributes);
+  return rows.length ? Object.assign({}, ...rows) : null;
+}
+
 // Returns a plain object (stored on the panel JSON) or null for non-BIA URLs.
 export async function fetchBiadMetadata(url) {
   const ids = parseBiadUrl(url);
@@ -73,7 +82,7 @@ export async function fetchBiadMetadata(url) {
       file_path: hit.file_path,
       organism: (hit.organism_classification || []).map((o) => o.scientific_name).join(", "),
       imaging_method: (hit.imaging_method || []).join(", "),
-      file_list_row: extra("attributes_from_file_reference")?.attributes || null,
+      file_list_row: fileListRow(hit),
       links: { study: BIOSTUDIES_PAGE + ids.accession, download: rep?.file_uri?.[0] },
     };
   } catch (e) {

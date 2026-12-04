@@ -42,6 +42,15 @@ Add them with `?image=`, or via **Add Images** (toolbar, or the new **Add Image*
 - **Copy** puts the list on the clipboard as markdown.
 - **Add to Legend** appends an "Image sources" section to the figure legend (replacing an earlier one), so it also appears on the jsPDF info page.
 
+### Display
+- **The Auto button**, next to Brightness (Zarr only), sets each active channel's range from the pixels the panel is drawn from, using the current Z/T or projection.
+  - The range runs from the 0.1st to the 99.8th percentile, close to Fiji's "Auto".
+  - It reuses the data already loaded for display, so it doesn't download anything again.
+- **The projection buttons' tooltip** now says why they are disabled: a single Z-plane, or a big image.
+
+### BioImage Archive
+- **Fix:** the file-list row now also shows for newer BIA entries such as S-BIAD2095. In those entries the field is named `attributes_from_file_reference_<uuid>`; matching only the exact name `attributes_from_file_reference` missed them.
+
 ### Groups
 - **A selected group** shows a "Group of N panels" banner and only the **Labels** and **Export** tabs; Info, Preview, ROIs, scalebar and colorbar stay per-panel. The Info tab's ⊕ buttons label single panels only.
 - **Group labels sit outside the members' own outside labels** (top, bottom, left, right, vertical) instead of printing over them, on screen, in the jsPDF and in PNGs. Left/right label widths are estimated from character counts.

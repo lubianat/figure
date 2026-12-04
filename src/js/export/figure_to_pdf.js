@@ -374,6 +374,18 @@ function drawLabel(doc, draw) {
     doc.text(lines, draw.x, draw.y + draw.size, options);
 }
 
+// A group (figure.groups entry) as a pseudo-panel on its members' bounding box, for computeLabelDraws.
+// zoom/dx/dy/orig_* are only there so getCropRegion() works. null if no members or labels.
+function groupLabelsPanel(group, panels) {
+    const members = panels.filter((p) => p.group_id === group.id);
+    if (!members.length || !(group.labels || []).length) return null;
+    const x = Math.min(...members.map((p) => p.x)), y = Math.min(...members.map((p) => p.y)),
+        width = Math.max(...members.map((p) => p.x + p.width)) - x,
+        height = Math.max(...members.map((p) => p.y + p.height)) - y;
+    return { x, y, width, height, zoom: 100, dx: 0, dy: 0, orig_width: width, orig_height: height,
+        labels: group.labels };
+}
+
 async function addPanelToPdf(doc, panel) {
     const dataUrl = await getPanelImageDataUrl(panel);
     doc.addImage(dataUrl, "PNG", panel.x, panel.y, panel.width, panel.height);
@@ -1024,6 +1036,14 @@ export async function buildFigurePdf(figureJSON) {
             // only reads panel.x/panel.y) needs no further changes.
             const pagePanel = { ...panel, x: panel.x - page.x, y: panel.y - page.y };
             await addPanelToPdf(doc, pagePanel);
+        }
+        // Group labels: drawn like panel labels, around each group's bounding box
+        for (const group of figureJSON.groups || []) {
+            const box = groupLabelsPanel(group, allPanels);
+            if (!box || !panelIsOnPage(box, page, pageWidth, pageHeight)) continue;
+            for (const draw of computeLabelDraws({ ...box, x: box.x - page.x, y: box.y - page.y })) {
+                drawLabel(doc, draw);
+            }
         }
 
         col += 1;

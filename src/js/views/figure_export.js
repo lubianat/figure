@@ -169,19 +169,51 @@ function borderOps(p) {
         w: p.get("width") + sw, h: p.get("height") + sw, width: sw, color: b.color.replace("#", "")}];
 }
 
+async function panelOps(p, k, pageColor) {
+    return [{type: "image", canvas: await panelCanvas(p, k), x: p.get("x"), y: p.get("y"), w: p.get("width"), h: p.get("height")},
+        ...borderOps(p), ...scalebarOps(p), ...labelOps(p, pageColor)];
+}
+
 // All draw ops for the figure, in figure coordinates (pt), each tagged with its page index.
 async function figureOps(figureModel, k) {
     const pageColor = figureModel.get("page_color") || "ffffff",
         pw = figureModel.get("paper_width"), ph = figureModel.get("paper_height"),
-        gap = figureModel.get("paper_spacing"), cols = figureModel.get("page_col_count");
+        gap = figureModel.get("paper_spacing"), cols = figureModel.get("page_col_count"),
+        pageOf = (x, y) => Math.floor(y / (ph + gap)) * cols + Math.floor(x / (pw + gap)),
+        tag = (ops, page) => ops.map(o => ({...o, page}));
     const panels = await Promise.all(figureModel.panels.map(async p => {
-        const c = p.get_centre(),
-            page = Math.floor(c.y / (ph + gap)) * cols + Math.floor(c.x / (pw + gap));
-        const ops = [{type: "image", canvas: await panelCanvas(p, k), x: p.get("x"), y: p.get("y"), w: p.get("width"), h: p.get("height")},
-            ...borderOps(p), ...scalebarOps(p), ...labelOps(p, pageColor)];
-        return ops.map(o => ({...o, page}));
+        const c = p.get_centre();
+        return tag(await panelOps(p, k, pageColor), pageOf(c.x, c.y));
     }));
-    return panels.flat();
+    // group labels, laid out around each group's bounding box
+    const groups = figureModel.get("groups").map(g => figureModel.groupModel(g.id)).filter(Boolean)
+        .map(m => tag(labelOps(m, pageColor), pageOf(m.get("x") + m.get("width") / 2, m.get("y") + m.get("height") / 2)));
+    return [...panels, ...groups].flat();
+}
+
+const canvasFont = (o, s) => `${s.italic ? "italic " : ""}${s.bold ? "bold " : ""}${o.size}px ${FONT}`;
+
+// Bounding box of draw ops (text measured with ctx), in figure coordinates
+function opsBounds(ctx, ops) {
+    const xs = [], ys = [], add = (x, y) => { xs.push(x); ys.push(y); };
+    for (const o of ops) {
+        if (o.type === "image") {
+            add(o.x, o.y); add(o.x + o.w, o.y + o.h);
+        } else if (o.type === "rect") {
+            add(o.x - o.width / 2, o.y - o.width / 2); add(o.x + o.w + o.width / 2, o.y + o.h + o.width / 2);
+        } else if (o.type === "line") {
+            add(o.x1, o.y1 - o.width / 2); add(o.x2, o.y2 + o.width / 2);
+        } else if (o.type === "text") {
+            const total = o.segs.reduce((t, s) => (ctx.font = canvasFont(o, s), t + ctx.measureText(s.text).width), 0),
+                a = o.rot * Math.PI / 180, cos = Math.cos(a), sin = Math.sin(a),
+                start = o.align === "left" ? 0 : o.align === "center" ? -total / 2 : -total;
+            for (const along of [start, start + total]) {
+                for (const d of [0, 1.2 * o.size]) add(o.x + along * cos - d * sin, o.y + along * sin + d * cos);
+            }
+        }
+    }
+    const x = Math.min(...xs), y = Math.min(...ys);
+    return {x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y};
 }
 
 // Text runs start at (x, y) = top of the text box, advancing along the rotated x axis.
@@ -212,7 +244,7 @@ function drawToCanvas(ctx, ops) {
                 ctx.beginPath(); ctx.moveTo(o.x1, o.y1); ctx.lineTo(o.x2, o.y2); ctx.stroke();
             }
         } else if (o.type === "text") {
-            const font = s => `${s.italic ? "italic " : ""}${s.bold ? "bold " : ""}${o.size}px ${FONT}`;
+            const font = s => canvasFont(o, s);
             ctx.fillStyle = "#" + o.color;
             ctx.textBaseline = "alphabetic";
             for (const s of layoutText(o, s => (ctx.font = font(s), ctx.measureText(s.text).width))) {
@@ -238,5 +270,25 @@ export async function figureToPng(figureModel, dpi) {
     ctx.fillRect(0, 0, c.width, c.height);
     ctx.scale(k, k);
     drawToCanvas(ctx, await figureOps(figureModel, k));
+    return c.toDataURL("image/png");
+}
+
+// A group's panels with their own and the group's labels, cropped to what is drawn.
+export async function groupToPng(figureModel, groupId, dpi) {
+    const k = dpi / 72,
+        pageColor = figureModel.get("page_color") || "ffffff",
+        members = figureModel.panels.filter(p => p.get("group_id") === groupId),
+        ops = [...(await Promise.all(members.map(p => panelOps(p, k, pageColor)))).flat(),
+            ...labelOps(figureModel.groupModel(groupId), pageColor)],
+        c = document.createElement("canvas"),
+        ctx = c.getContext("2d"),
+        b = opsBounds(ctx, ops), pad = 2;
+    c.width = Math.ceil((b.w + 2 * pad) * k);
+    c.height = Math.ceil((b.h + 2 * pad) * k);
+    ctx.fillStyle = "#" + pageColor;
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.scale(k, k);
+    ctx.translate(pad - b.x, pad - b.y);
+    drawToCanvas(ctx, ops);
     return c.toDataURL("image/png");
 }

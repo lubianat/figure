@@ -9,6 +9,7 @@
     import Sortable from 'sortablejs';
     import { Dropdown } from 'bootstrap';
     import { commonsFileName } from "../models/commons";
+    import { groupToPng } from "./figure_export";
 
     import {figureConfirmDialog, showModal, rotatePoint, getRandomId} from "./util";
     import FigureColorPicker from "../views/colorpicker";
@@ -37,6 +38,7 @@
         initialize: function(opts) {
             // we render on selection Changes in the model
             this.listenTo(this.model, 'change:selection', this.render);
+            this.listenTo(this.model, 'change:groups', this.render_export);
 
             // this.render();
             new LabelsPanelView({model: this.model});
@@ -44,28 +46,40 @@
             new RoisFormView({model: this.model});
         },
 
-        // ponytail: Zarr only; OMERO panels could use render_image_region later.
+        // ponytail: single panels Zarr only; OMERO panels could use render_image_region later.
         export_panel_png: async function() {
-            const m = this.model.getSelected().first();
+            const m = this.model.getSelected().first(),
+                group = this.model.getSelectedGroup();
             const $btn = $("#exportTab .export-panel-png").prop("disabled", true).text("Rendering...");
             try {
-                const url = await new Promise((resolve, reject) => m.trigger('export_png', resolve, reject));
+                const url = group ? await groupToPng(this.model, group, 300) :
+                    await new Promise((resolve, reject) => m.trigger('export_png', resolve, reject));
                 const a = document.createElement("a");
                 a.href = url;
                 // BIA panels: same name the Commons upload page expects
-                a.download = commonsFileName(m.get('biad'), m.get('name') || "panel");
+                a.download = group ? (this.model.get('figureName') || "figure") + "_group.png" :
+                    commonsFileName(m.get('biad'), m.get('name') || "panel");
                 a.click();
             } catch (err) {
                 console.error(err);
-                alert("Panel export failed: " + err);
+                alert("Export failed: " + err);
             } finally {
-                $btn.prop("disabled", false).text("Download panel PNG (full resolution)");
+                this.render_export();
             }
+        },
+
+        // Export tab: one Zarr panel (full resolution) or one group (300 dpi)
+        render_export: function() {
+            const selected = this.model.getSelected(),
+                group = this.model.getSelectedGroup();
+            $("#exportTab .export-panel-png")
+                .prop("disabled", !(group || (selected.length === 1 && selected.first().get('zarr'))))
+                .text(group ? "Download group PNG (300 dpi)" : "Download panel PNG (full resolution)");
         },
 
         render: function() {
             var selected = this.model.getSelected();
-            $("#exportTab .export-panel-png").prop("disabled", !(selected.length === 1 && selected.first().get('zarr')));
+            this.render_export();
 
             if (this.vp) {
                 this.vp.clear().remove();

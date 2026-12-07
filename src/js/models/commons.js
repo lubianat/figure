@@ -34,7 +34,8 @@ export function commonsWikitext(biad, authors) {
     "|other versions=\n" +
     "}}\n" + fileListTable(biad.file_list_row) + "\n" +
     "=={{int:license-header}}==\n" +
-    `${licenseTemplate(biad.license.uri)}\n`;
+    `${licenseTemplate(biad.license.uri)}\n\n` +
+    "[[Category:Images from BioImage Archive]]\n";
 }
 
 // The image's BIA file list row as a wikitable; values in <nowiki> so [[, {{, | and '' stay literal.

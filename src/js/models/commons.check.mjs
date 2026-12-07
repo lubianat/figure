@@ -26,7 +26,7 @@ const authors = await fetchStudyAuthors("S-BIAD4319");
 assert.match(authors, /^Carlos Jaramillo, .*et al/);
 const url = new URL(commonsUploadUrl(biad, authors));
 assert.equal(url.searchParams.get("wpDestFile"), "S-PLE-E2887_Ruellia hankeana_15-1_DIC_SG (S-BIAD4319).png");
-assert.match(url.searchParams.get("wpUploadDescription"), /\{\{Cc-zero\}\}/);
+assert.match(url.searchParams.get("wpUploadDescription"), /\{\{Cc-zero\}\}\n\n\[\[Category:Images from BioImage Archive\]\]\n$/);
 assert.match(url.searchParams.get("wpUploadDescription"), /\}\}\n\n=== BioImage Archive file list ===[^]*\|\}\n\n==\{\{int:license-header/);
 const huge = commonsUploadUrl({...biad, file_list_row: {big: "x".repeat(9000)}}, authors);
 assert.ok(huge.length < 7900 && !huge.includes("file+list"));

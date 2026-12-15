@@ -946,6 +946,9 @@
                 self.listenTo(m,
                     'change:channels change:theZ change:theT',
                     self.rerender_image_change);
+                self.listenTo(m,
+                    'change:zoom change:dx change:dy',
+                    self.viewportChanged);
             });
 
             $("#vp_zoom_slider")
@@ -963,10 +966,7 @@
                         to_save.dx = 0;
                         to_save.dy = 0;
                     }
-                    this.models.forEach(function(m){
-                        m.save(to_save);
-                    });
-                    // we don't listenTo zoom change...
+                    this.saveViewport(to_save);
                     this.rerender_image_change();
                 });
 
@@ -1061,11 +1061,17 @@
                 to_save.dx = 0;
                 to_save.dy = 0;
             }
-            this.models.forEach(function(m){
-                m.save(to_save);
-            });
+            this.saveViewport(to_save);
 
             this.rerender_image_change();
+        },
+
+        viewportChanged: function(model, value, options) {
+            if (options.previewView !== this) this.render();
+        },
+
+        saveViewport: function(attributes) {
+            this.models.forEach(m => m.save(attributes, {previewView: this}));
         },
 
         // if the panel is rotated by css, drag events need to be corrected
@@ -1087,6 +1093,7 @@
 
         // called by the parent View before .remove()
         clear: function() {
+            this.render.cancel();
             // clean up zoom slider etc
             $("#vp_zoom_slider").off();
             $("#vp_zoom_value").off();
@@ -1150,10 +1157,7 @@
                 if (save) {
                     if (typeof dx === "undefined") dx = 0;  // rare crazy-dragging case!
                     if (typeof dy === "undefined") dy = 0;
-                    this.models.forEach(function(m){
-                        m.save({'dx': scaled_dx,
-                                'dy': scaled_dy});
-                    });
+                    this.saveViewport({'dx': scaled_dx, 'dy': scaled_dy});
                 }
             }
 
@@ -1176,7 +1180,8 @@
                 // src is async, so we set an id instead. When src returns we
                 // use the ID to find the element and set the src.
                 m.get_img_src().then(src => {
-                    document.getElementById(img_id).src = src;
+                    const img = document.getElementById(img_id);
+                    if (img) img.src = src;
                 });
                 var img_css = m.get_vp_img_css(m.get('zoom'), frame_w, frame_h);
                 // placeholder transparent gif
@@ -1407,6 +1412,7 @@
             this.models.forEach(function(m){
                 self.listenTo(m, 'change:channels change:z_projection', self.render);
                 self.listenTo(m, 'change:vertical_flip change:horizontal_flip', self.loadButtonState);
+                self.listenTo(m, 'change:rotation', self.renderRotation);
             });
         },
 
@@ -1439,6 +1445,24 @@
             this.models.forEach(function(m){
                 m.save({'rotation': val});
             });
+        },
+
+        getRotation: function() {
+            var max_rotation = 0,
+                sum_rotation = 0;
+            this.models.forEach(function(m) {
+                var rotation = m.get('rotation');
+                max_rotation = Math.max(max_rotation, rotation);
+                sum_rotation += rotation;
+            });
+            this.rotation = sum_rotation / this.models.length;
+            return this.rotation === max_rotation ? this.rotation : "-";
+        },
+
+        renderRotation: function() {
+            var rotation = this.getRotation();
+            this.$(".rotation_value").text(rotation);
+            this.$(".rotation-slider").val(rotation);
         },
 
         flipping_vertical: function(event) {
@@ -1490,8 +1514,6 @@
             this.models.forEach(function(m){
                 var rotation = m.rotatePanel90()
                 $(".vp_img").css({'transform':'rotate(' + rotation + 'deg)'});
-                $(".rotation_value").text(rotation);
-                $(".rotation-slider").val(rotation);
             });
         },
 
@@ -1515,19 +1537,13 @@
 
         render: function() {
             var html,
-                max_rotation = 0,
-                sum_rotation = 0,
                 sum_sizeZ = 0,
-                rotation,
                 z_projection,
                 projection_bytes_exceeded = [],
                 zp;
             if (this.models) {
                 this.models.forEach(function(m, i){
                     projection_bytes_exceeded.push(m.isMaxProjectionBytesExceeded())
-                    rotation = m.get('rotation');
-                    max_rotation = Math.max(max_rotation, rotation);
-                    sum_rotation += rotation;
                     sum_sizeZ += m.get('sizeZ');
                     // start with a copy of the first image channels
                     if (i === 0) {
@@ -1540,14 +1556,7 @@
                     }
                 });
                 let proj_bytes_exceeded = projection_bytes_exceeded.some(b => b);
-                var avg_rotation = sum_rotation / this.models.length;
-                if (avg_rotation === max_rotation) {
-                    rotation = avg_rotation;
-                } else {
-                    rotation = "-";
-                }
-                // save this value to init rotation slider etc
-                this.rotation = avg_rotation;
+                var rotation = this.getRotation();
 
                 var anyBig = this.models.any(function(m){return m.is_big_image()});
                 // if all panels have sizeZ == 1, don't allow z_projection

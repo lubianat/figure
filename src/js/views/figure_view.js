@@ -71,6 +71,7 @@
             this.$deleteOption = $("li.delete_figure");
 
             this.aboutModal = new bootstrap.Modal('#aboutModal');
+            this.shortcutsModal = new bootstrap.Modal('#shortcutsModal');
 
             var self = this;
 
@@ -164,6 +165,7 @@
             "click .export-options a": "select_export_option",
             "click .zoom-paper-to-fit": "zoom_paper_to_fit",
             "click .about_figure": "show_about_dialog",
+            "click .shortcuts_help": "show_shortcuts",
             "click .figure-title": "start_editing_name",
             "keyup .figure-title input": "figuretitle_keyup",
             "blur .figure-title input": "stop_editing_name",
@@ -228,6 +230,11 @@
         show_about_dialog: function(event) {
             event.preventDefault();
             this.aboutModal.show();
+        },
+
+        show_shortcuts: function(event) {
+            event.preventDefault();
+            this.shortcutsModal.show();
         },
 
         // Editing name workflow...

@@ -65,15 +65,17 @@
     <div class="ch_slider">
         <!-- We use 2 sliders to simulate a 2-handled slider -->
         <!-- We use a ::before element for background so we can 'flip' it scaleX(-1)
-            without flipping the slider itself (can't just flip background-image)
+            without flipping the slider itself (can't just flip background-image).
+            The ::before has to be on a div wrapper, not the input which is a 'replaced element'.
          -->
-        <input class="ch_start_slider" data-idx="<%=idx%>"
-            data-slidemax="<%= endAvg %>"
-            min="<%= min %>" max="<%= max %>" step="<%= step %>"
-            type="range" value="<%= startAvg %>"
-            style="background-color:#<%=color%>;
-                <%= lutBgCss %>
-                --scaleX: <%= reverse ? -1 : 1 %>"/>
+        <div class="ch_start_slider_wrapper"
+            style="--bgColor: #<%= color %>; <%= lutBgCss %>
+                --scaleX: <%= reverse ? -1 : 1 %>">
+            <input class="ch_start_slider" data-idx="<%=idx%>"
+                data-slidemax="<%= endAvg %>"
+                min="<%= min %>" max="<%= max %>" step="<%= step %>"
+                type="range" value="<%= startAvg %>"/>
+        </div>
         <!-- data-slidemin and data-slidemax used to prevent sliding start > end etc -->
         <input class="ch_end_slider" data-idx="<%=idx%>" data-slidemin="<%= startAvg %>"
             min="<%= min %>" max="<%= max %>" step="<%= step %>"

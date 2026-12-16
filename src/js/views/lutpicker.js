@@ -43,7 +43,10 @@ var LutPickerView = Backbone.View.extend({
         // These will be overwritten with LUTs from OMERO if served by OMERO
         this.luts = omezarr.getLuts();
 
-        this.loadLuts();
+        setTimeout(() => {
+            // allow window.APP_SERVED_BY_OMERO to be set in main.js before loading LUTs
+            this.loadLuts();
+        }, 100);
     },
 
 

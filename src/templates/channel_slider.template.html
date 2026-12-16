@@ -4,7 +4,7 @@
 
     <div class="btn-group">
             <button type="button"
-            title="<%= _.escape(label) %>"
+            title="<%= _.escape(label + ' (Key "' + (idx + 1) + '" to toggle channel)') %>"
                     class="btn btn-default channel-btn lutBg <% if (isDark) { print('font-white') } %>"
                     data-index="<%= idx %>"
                     style="background-color:#<%= color %>; <%= lutBgCss %>">

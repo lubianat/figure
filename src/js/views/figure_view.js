@@ -71,6 +71,7 @@
             this.$deleteOption = $("li.delete_figure");
 
             this.aboutModal = new bootstrap.Modal('#aboutModal');
+            this.shortcutsModal = new bootstrap.Modal('#shortcutsModal');
 
             var self = this;
 
@@ -164,6 +165,7 @@
             "click .export-options a": "select_export_option",
             "click .zoom-paper-to-fit": "zoom_paper_to_fit",
             "click .about_figure": "show_about_dialog",
+            "click .shortcuts_help": "show_shortcuts",
             "click .figure-title": "start_editing_name",
             "keyup .figure-title input": "figuretitle_keyup",
             "blur .figure-title input": "stop_editing_name",
@@ -183,6 +185,16 @@
             'up' : 'nudge_up',
             'left' : 'nudge_left',
             'right' : 'nudge_right',
+            '0': 'toggle_channel_shortcut', // 0 is 'toggle all channels'
+            '1': 'toggle_channel_shortcut',
+            '2': 'toggle_channel_shortcut',
+            '3': 'toggle_channel_shortcut',
+            '4': 'toggle_channel_shortcut',
+            '5': 'toggle_channel_shortcut',
+            '6': 'toggle_channel_shortcut',
+            '7': 'toggle_channel_shortcut',
+            '8': 'toggle_channel_shortcut',
+            '9': 'toggle_channel_shortcut',
         },
 
         // If any modal is visible, we want to ignore keyboard events above
@@ -218,6 +230,11 @@
         show_about_dialog: function(event) {
             event.preventDefault();
             this.aboutModal.show();
+        },
+
+        show_shortcuts: function(event) {
+            event.preventDefault();
+            this.shortcutsModal.show();
         },
 
         // Editing name workflow...
@@ -459,6 +476,55 @@
             event.preventDefault();
             if (this.modal_visible()) return true;
             this.model.nudge_up();
+        },
+
+        toggle_channel_shortcut: function(event) {
+            event.preventDefault();
+            const s = this.model.getSelected().models;
+            if (s.length === 0) {
+                return;
+            }
+
+            // Find the active state of the channel in the first selected panel
+            // This handles panels with different numbers of channels
+            var c_idx = Math.max(parseInt(event.key) - 1, 0);
+            var is_active = null;
+            for (var i = 0; i < s.length; i++) {
+                var panel = s[i];
+                if (c_idx < panel.get('channels').length) {
+                    is_active = panel.get('channels')[c_idx].active;
+                    break;
+                }
+            }
+            if (is_active === null) {
+                return;
+            }
+
+            s.forEach(function(panel) {
+                if (parseInt(event.key) === 0) {  // parse from event because channel_index changed
+                    // toggle all channels
+                    const channels = panel.get('channels') || [];
+                    const activeCount = channels.reduce((acc, ch) => acc + (ch.active ? 1 : 0), 0);
+                    const MAX_ACTIVE_CHANNELS = window.MAX_ACTIVE_CHANNELS || 10;
+                    if (panel.get('channels').length > MAX_ACTIVE_CHANNELS) {
+                        // can only toggle off
+
+                        if (activeCount === 0) {
+                            return;  // don't toggle if too many channels
+                        } else {
+                            is_active = true;  // toggle off with code below
+                        }
+                    }
+                    let newChs = panel.get('channels').map(function() {
+                        return {'active': !is_active};
+                    });
+                    panel.save_channels(newChs);
+                } else {
+                    if (c_idx < panel.get('channels').length) {
+                        panel.toggle_channel(c_idx, !is_active);
+                    }
+                }
+            });
         },
 
         local_storage: function (event) {

@@ -1098,6 +1098,7 @@
         position: absolute;
         width: 100%;
         height: 4px;
+        background-color: var(--bgColor);  /* use this OR the LUT background-image */
         background-image: var(--lutPng);   /* each lut is 10px high */
         background-size: 100% var(--pngHeight);  /* height is stretched 5x (50px per LUT) */
         background-repeat: no-repeat;

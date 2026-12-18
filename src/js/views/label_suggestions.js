@@ -14,8 +14,8 @@ const LABEL_DICTIONARY = {
         label: "Channels",
         keywords: ["labels", "separate", "single", "color"],
         options: [
-            { label: "Single label", value: "[channels]", hint: "All active channel labels together in one line" },
-            { label: "Separate labels - ⚠ overwrites input", value: "[channels labels]", hint: "Will generate one label per active channel.", preformatted: true } // an exceptional label format
+            { label: "Single line", value: "[channels]", hint: "All active channel labels together in one line" },
+            { label: "Multi line", value: "[channels labels]", hint: "Will generate one label per active channel.", preformatted: true } // an exceptional label format
         ],
         hint: "The name of the active channels."
     },
@@ -98,15 +98,15 @@ const LABEL_DICTIONARY = {
         hint: "The height of the current field of view."
     },
     "tags": {
-        label: "Tags - ⚠ overwrites input",
+        label: "Tags",
         keywords: ["annotation"],
-        hint: "⚠ Clears other inputs. All tags for the current image as separate labels (including the tags of the parent objects).",
+        hint: "All tags for the current image as separate labels (including the tags of the parent objects).",
         preformatted: true
     },
     "key-values": {
-        label: "Key-Value Pairs - ⚠ overwrites input",
+        label: "Key-Value Pairs",
         keywords: ["kv", "keyvalue", "map", "annotation"],
-        hint: "⚠ Clears other inputs. Opens a menu to select a key-value pair on the image or its parent objects.",
+        hint: "Opens a menu to select a key-value pair on the image or its parent objects.",
         preformatted: true
     },
     "zoom": {
@@ -236,8 +236,6 @@ export class LabelSuggestions {
         };
         this.$menu = $container.find('.label-suggestions');
         this.$input = $container.find('.label-text');
-        this.$suggestions_toggle = $container.find('.suggestions-toggle');
-        this.suggestions_enabled = true;
         // Cached state about the current input cursor/segment to avoid
         // re-parsing when handling suggestion clicks.
         this._cursor_state = null;
@@ -251,36 +249,6 @@ export class LabelSuggestions {
      */
     _setup_event_listeners() {
         var self = this;
-        if (this.$suggestions_toggle.length) {
-            this.$suggestions_toggle.on('click', function(e) {
-                e.preventDefault();
-                self.toggle_suggestions();
-            });
-        }
-    }
-
-    /**
-     * Toggle suggestions enabled/disabled state
-     * Updates the button appearance and hides/shows the menu accordingly
-     */
-    toggle_suggestions() {
-        this.suggestions_enabled = !this.suggestions_enabled;
-
-        // Update button and icon appearance
-        var $icon = this.$suggestions_toggle.find('i');
-        if (this.suggestions_enabled) {
-            this.$suggestions_toggle.removeClass('suggestions-disabled');
-            $icon.removeClass('opacity-50');
-            this.$suggestions_toggle.attr('title', 'Suggestions appear as you type. Click to disable.');
-        } else {
-            this.$suggestions_toggle.addClass('suggestions-disabled');
-            $icon.addClass('opacity-50');
-            this.$suggestions_toggle.attr('title', 'Click to enable suggestions.');
-            this.$menu.removeClass('show').empty();
-        }
-
-        // Remove focus to hide selection state
-        this.$suggestions_toggle[0].blur();
     }
 
     /**
@@ -462,9 +430,6 @@ export class LabelSuggestions {
      * If the label type has no options or doesn't exist, hides the menu.
      */
     render_type_options(label_type, current_segment) {
-        if (!this.suggestions_enabled) {
-            return;
-        }
 
         var entry = LABEL_DICTIONARY[label_type];
         if (!entry || !entry.options) {
@@ -524,9 +489,6 @@ export class LabelSuggestions {
      * Limits results to top LIMIT_SUGGESTIONS matches.
      */
     render_suggestions(query) {
-        if (!this.suggestions_enabled) {
-            return;
-        }
 
         var lower = query.toLowerCase();
         var filtered = [];

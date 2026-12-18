@@ -52,7 +52,7 @@ var ChannelSliderView = Backbone.View.extend({
         let slideval = parseFloat($target.val());
         let midfraction = this.get_midfraction(slideval, slidemax, $target);
         if (fraction > midfraction) {
-            $(".ch_end_slider", $target.parent()).css("pointer-events", "all");
+            $(".ch_end_slider", $target.parent().parent()).css({"pointer-events": "all"});
         }
     },
 

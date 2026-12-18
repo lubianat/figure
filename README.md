@@ -29,17 +29,17 @@ Details and history: [CHANGELOG.md](CHANGELOG.md).
 ## Build and deploy
 
 The app depends on a fork of [ome-zarr.js](https://github.com/lubianat/ome-zarr.js), checked out next
-to this repository (`../ome-zarr.js`, branch `stop-hardcoding-axis-names`). Because of that local
-dependency, the site is built locally rather than by CI:
+to this repository as `../ome-zarr.js` (branch `stop-hardcoding-axis-names`).
 
 ```
 npm install
 npm run dev                  # http://localhost:8080
-npm run ghpages              # builds into ../gh_pages with base /figure/
 ```
 
-Then push the contents of `../gh_pages` to this fork's `gh-pages` branch. GitHub Pages serves it at
-`lubianat.github.io/figure`, which redirects to `tiago.bio.br/figure`.
+Pushing a `proto/*` tag deploys: `.github/workflows/prototype-pages.yml` clones and builds the
+ome-zarr.js fork at a pinned commit, builds the app with base `/figure/`, and publishes it to the
+`gh-pages` branch. GitHub Pages serves that at `lubianat.github.io/figure`, which redirects to
+`tiago.bio.br/figure`.
 
 ---
 

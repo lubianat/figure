@@ -6,12 +6,13 @@ const link = (text, url) => url ? `[${esc(text)}](${url})` : esc(text);
 
 // One line for a panel's JSON (panel.toJSON() or a saved figure's panel)
 export function sourceLine(p) {
-  const w = p.web, b = p.biad;
+  const w = p.web, b = p.biad, s = p.biostac;
   if (w) return `${link(w.title || w.page, w.page)}, ${esc(w.attribution || w.source)}`;
   if (b) {
     return [link(b.image_label || p.name, b.links?.study), `BioImage Archive ${b.accession}`, b.license?.label,
       b.doi && link("doi:" + b.doi, "https://doi.org/" + b.doi)].filter(Boolean).join(", ");
   }
+  if (s) return [link(s.title || p.name, s.page || p.imageId), s.study, s.license?.label].filter(Boolean).join(", ");
   if (typeof p.imageId === "string" && p.imageId.startsWith("http")) return link(p.name || p.imageId, p.imageId);
   return `${esc(p.name)}, OMERO Image ID ${p.imageId}`;
 }

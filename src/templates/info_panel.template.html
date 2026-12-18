@@ -67,6 +67,23 @@
                 <div class="col-sm-7" style="word-break: break-word"><small><%- w.attribution %><% add(w.attribution) %></small></div>
                 <% } %>
                 <% } %>
+                <% if (obj.biostac) { var s = obj.biostac; %>
+                <div class="clearfix"></div>
+                <div class="col-sm-12" style="margin-top: 8px"><small><strong>BioSTAC catalog</strong></small></div>
+                <% _.each({Title: s.title, Study: s.study, Source: s.source && s.source.toUpperCase(), Organism: s.organism,
+                    'Imaging method': s.imaging_method, Published: s.date, Description: s.description}, function(v, k) { if (v) { %>
+                <div class="col-sm-5"><small><strong><%- k %></strong>:</small></div>
+                <div class="col-sm-7" style="word-break: break-word"><small><%- v %><% add(v) %></small></div>
+                <% } }) %>
+                <% if (s.license) { %>
+                <div class="col-sm-5"><small><strong>License</strong>:</small></div>
+                <div class="col-sm-7"><small><% if (s.license.uri) { %><a target="_blank" href="<%- s.license.uri %>"><%- s.license.label %></a><% } else { %><%- s.license.label %><% } %><% add(s.license.label) %></small></div>
+                <% } %>
+                <% if (s.page) { %>
+                <div class="col-sm-5"><small><strong>Page</strong>:</small></div>
+                <div class="col-sm-7" style="word-break: break-all"><small><a target="_blank" href="<%- s.page %>"><%- s.page %></a></small></div>
+                <% } %>
+                <% } %>
                 <% if (obj.biad) { var b = obj.biad; %>
                 <div class="clearfix"></div>
                 <div class="col-sm-12" style="margin-top: 8px"><small><strong>BioImage Archive</strong></small></div>

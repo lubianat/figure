@@ -1,3 +1,50 @@
+# OME figure — prototype fork
+
+**Live:** [tiago.bio.br/figure](https://tiago.bio.br/figure/)
+
+This is an experimental fork of [ome/figure](https://github.com/ome/figure), used to try out
+agent-driven development: most of the code on the `biad-integration` branch was written by
+Claude Code (Anthropic's coding agent), with a person directing, testing and reviewing.
+It is not meant to be merged upstream. Ideas that prove useful can be proposed to OME separately.
+
+For the real tool, use [ome.github.io/figure](https://ome.github.io/figure/).
+
+## What it adds
+
+- **OME-Zarr from public archives.** Open an image with `?image=<zarr url>`. For BioImage Archive
+  images, study, license, organism and the file-list row come from the BIA API. For any image in the
+  [BioSTAC](https://github.com/lubianat/BioSTAC) catalog (IDR, BIA, SSBD, JAX, …), the same come from
+  one Parquet index, read with a few HTTP range requests.
+- **Z projections** (max, mean, sum) of OME-Zarr volumes, and an auto-contrast button per channel.
+- **Progressive loading.** Panels fill in chunk by chunk, as in Vizarr. Failed loads say so.
+- **Web images** next to the microscopy: Wikimedia Commons and iNaturalist photos, with their credit
+  and license, and an "Image sources" list for the legend.
+- **Panel groups**, with their own labels.
+- **Expansion microscopy:** an expansion factor adds a second scalebar for the pre-expansion size.
+- **Export in the browser** to PDF, PNG and TIFF (from [ome/figure#12](https://github.com/ome/figure/pull/12)),
+  and a prefilled Wikimedia Commons upload for openly licensed BIA panels.
+
+Details and history: [CHANGELOG.md](CHANGELOG.md).
+
+## Build and deploy
+
+The app depends on a fork of [ome-zarr.js](https://github.com/lubianat/ome-zarr.js), checked out next
+to this repository (`../ome-zarr.js`, branch `stop-hardcoding-axis-names`). Because of that local
+dependency, the site is built locally rather than by CI:
+
+```
+npm install
+npm run dev                  # http://localhost:8080
+npm run ghpages              # builds into ../gh_pages with base /figure/
+```
+
+Then push the contents of `../gh_pages` to this fork's `gh-pages` branch. GitHub Pages serves it at
+`lubianat.github.io/figure`, which redirects to `tiago.bio.br/figure`.
+
+---
+
+*Upstream README below.*
+
 
 # OME figure
 

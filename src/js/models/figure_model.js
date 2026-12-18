@@ -13,6 +13,7 @@
         normalizeZProjectionBounds} from "../views/util";
     import { loadZarrForPanel } from "./zarr_utils";
     import { fetchBiadMetadata } from "./biad";
+    import { lookupBiostac } from "./biostac";
     import { isWebImageUrl, fetchWebImage, loadWebImage } from "./web_image";
     import { newGroupId, groupLabelBox } from "./groups";
 
@@ -637,6 +638,11 @@
             if (!panel_json.Error) {
                 const biad = await fetchBiadMetadata(zarrUrl);
                 if (biad) panel_json.biad = biad;
+                // anything else: the BioSTAC catalog, if it lists this Zarr
+                else {
+                    const biostac = await lookupBiostac(zarrUrl);
+                    if (biostac) panel_json.biostac = biostac;
+                }
             }
             if (panel_json.Error) {
                 let zarrErr = panel_json.Error;

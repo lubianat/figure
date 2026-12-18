@@ -7,7 +7,8 @@ import { copyTile, cutTile } from "./tiles.js";
 import { isRfc8Multiscale, fromRfc8, dtypeRange } from "./rfc7.js";
 
 // URL of a multiscale's array; RFC-8 paths may step out of the group ("../other.zarr/0")
-export const arrayUrl = (source, path) => new URL(path, source.replace(/\/?$/, "/")).href;
+// (relative sources resolve against the page, as fetch would)
+export const arrayUrl = (source, path) => new URL(path, new URL(source.replace(/\/?$/, "/"), globalThis.location?.href)).href;
 import { getJson, FILE_NOT_FOUND } from "../views/util.js";
 
 const ZARRITA_ARRAY_CACHE = {};
@@ -35,7 +36,9 @@ export function shardSafeStore(url) {
       } catch (e) {
         if (!("suffixLength" in range)) throw e;
         console.warn("Suffix range failed, reading the whole file", k, e);
-        WHOLE_FILES.set(k, store.get(key, opts));
+        const p = store.get(key, opts);
+        p.catch(() => WHOLE_FILES.delete(k));   // don't cache failures
+        WHOLE_FILES.set(k, p);
         if (WHOLE_FILES.size > 64) WHOLE_FILES.delete(WHOLE_FILES.keys().next().value);
       }
     }

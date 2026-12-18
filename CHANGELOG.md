@@ -18,6 +18,16 @@ Use upstream's existing `?image=` parameter, which can be repeated. It takes Zar
 `?image=https://…/image.ome.zarr` or `?image=https://commons.wikimedia.org/wiki/File:…`.
 `?file=` stays for figure JSON only. An earlier version of this branch had `?file=` also open Zarr images; that was dropped.
 
+## proto/0.8-biostac
+
+- **BioSTAC metadata.** A Zarr URL that is not a BIA study image is looked up in the
+  [BioSTAC](https://github.com/lubianat/BioSTAC) index (`items-by-url.parquet`, sorted by URL). Only the row
+  group that can hold the URL is read. A match fills the panel's `biostac` attribute (title, study,
+  organism, imaging method, license, page), shown in the Info tab and in Image Sources.
+- **Errors.** A panel whose image fails to load says so instead of spinning forever.
+- **Commons upload.** BIA uploads are added to Category:Images from BioImage Archive.
+- **Fork.** Deployed at tiago.bio.br/figure, with a "Prototype fork" badge in the navbar.
+
 ## proto/0.7-exm
 
 ### Loading

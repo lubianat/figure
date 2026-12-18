@@ -20,6 +20,8 @@ For the real tool, use [ome.github.io/figure](https://ome.github.io/figure/).
 - **Web images** next to the microscopy: Wikimedia Commons and iNaturalist photos, with their credit
   and license, and an "Image sources" list for the legend.
 - **Panel groups**, with their own labels.
+- **Draft RFC-7 channel metadata** (unstable): channel names, true-color RGB and biochemical metadata from the
+  [rfc7-example](https://github.com/lubianat/rfc7-example) files.
 - **Expansion microscopy:** an expansion factor adds a second scalebar for the pre-expansion size.
 - **Export in the browser** to PDF, PNG and TIFF (from [ome/figure#12](https://github.com/ome/figure/pull/12)),
   and a prefilled Wikimedia Commons upload for openly licensed BIA panels.

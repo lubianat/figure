@@ -67,6 +67,28 @@
                 <div class="col-sm-7" style="word-break: break-word"><small><%- w.attribution %><% add(w.attribution) %></small></div>
                 <% } %>
                 <% } %>
+                <% if (obj.rfc7) { %>
+                <div class="clearfix"></div>
+                <div class="col-sm-12 rfc7-channels" style="margin-top: 8px"><small>
+                    <strong>Channels</strong> <span class="text-muted" title="Draft OME-Zarr RFC-7 channel-level metadata">(RFC-7 draft)</span>
+                    <% if (rfc7.color) { %><div>Color image (R, G, B), color space: <%- rfc7.color.color_space %></div><% } %>
+                    <% _.each(rfc7.channels, function(c) { var b = c.bio; %>
+                    <div style="margin-top: 4px"><strong><%- c.name || c.id %></strong><% add(c.name) %>
+                        <% if (b) { %>
+                        <% if (b.signal_type || (b.labeling || []).length) { %><span class="text-muted">· <%- _.compact([b.signal_type].concat(b.labeling || [])).join(", ") %></span><% } %>
+                        <% _.each(b.entities, function(e) { %>
+                        <div style="padding-left: 8px"><% if (e.role) { %><span class="text-muted"><%- e.role %>:</span> <% } %><%- e.name %><% add(e.name) %>
+                            <% _.each(e.external_ids || [], function(x) { %><a target="_blank" href="<%- rfc7IdLink(x) %>"><%- x %></a> <% }) %></div>
+                        <% }) %>
+                        <% _.each(b.relationships || [], function(r) { %>
+                        <div style="padding-left: 8px" class="text-muted"><%- r.subject %> <%- r.relation %> <%- r.object %></div>
+                        <% }) %>
+                        <% if (b.description) { %><div style="padding-left: 8px"><em><%- b.description %></em></div><% } %>
+                        <% } %>
+                    </div>
+                    <% }) %>
+                </small></div>
+                <% } %>
                 <% if (obj.biostac) { var s = obj.biostac; %>
                 <div class="clearfix"></div>
                 <div class="col-sm-12" style="margin-top: 8px"><small><strong>BioSTAC catalog</strong></small></div>

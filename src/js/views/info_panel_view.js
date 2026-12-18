@@ -8,6 +8,7 @@ import xywh_panel_template from '../../templates/xywh_panel.template.html?raw';
 
 import { OPEN_WITH, showModal } from "./util";
 import { licenseTemplate, openCommonsUpload } from "../models/commons";
+import { idLink } from "../models/rfc7";
 
 
 var InfoPanelView = Backbone.View.extend({
@@ -268,6 +269,7 @@ var InfoPanelView = Backbone.View.extend({
                 if (!_.isEqual(json.biad, this_json.biad)) json.biad = undefined;
                 if (!_.isEqual(json.web, this_json.web)) json.web = undefined;
                 if (!_.isEqual(json.biostac, this_json.biostac)) json.biostac = undefined;
+                if (!_.isEqual(json.rfc7, this_json.rfc7)) json.rfc7 = undefined;
                 // compare json summary so far with this Panel
                 var attrs = ["imageId", "orig_width", "orig_height", "sizeT", "sizeZ", "x", "y",
                              "width", "height", "dpi", "min_export_dpi", "max_export_dpi", "pixelsType"];
@@ -306,6 +308,7 @@ var InfoPanelView = Backbone.View.extend({
 
         if (json) {
             json.commons_ok = this.models.length === 1 && !!licenseTemplate(json.biad?.license?.uri);
+            json.rfc7IdLink = idLink;
             var html = this.template(json),
                 xywh_html = this.xywh_template(json);
             this.$el.html(html + xywh_html);

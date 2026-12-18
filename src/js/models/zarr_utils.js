@@ -4,6 +4,10 @@ import { slice } from "zarrita";
 import _ from 'underscore';
 import { autoBoost } from "./auto_boost.js";
 import { copyTile, cutTile } from "./tiles.js";
+import { isRfc8Multiscale, fromRfc8, dtypeRange } from "./rfc7.js";
+
+// URL of a multiscale's array; RFC-8 paths may step out of the group ("../other.zarr/0")
+export const arrayUrl = (source, path) => new URL(path, source.replace(/\/?$/, "/")).href;
 import { getJson, FILE_NOT_FOUND } from "../views/util.js";
 
 const ZARRITA_ARRAY_CACHE = {};
@@ -14,8 +18,37 @@ const ZARR_DATA_CACHE = {};
 // ponytail: FIFO by entry count; byte-size LRU if memory bites
 const READ_CACHE = new Map();
 const READ_CACHE_MAX = 500;
+// Sharded reads start with a suffix range (the shard index). zarrita does it as HEAD + range, which breaks
+// on hosts that gzip (GitHub Pages: HEAD gives the compressed length). So: ask for the suffix directly
+// ("bytes=-N"); if that fails (cross-origin, the host refuses the CORS preflight it needs), download
+// the whole shard once and serve its ranges from memory.
+// ponytail: whole-shard fallback, fine for small demo shards; a host that allows "Range" preflights never hits it
+const WHOLE_FILES = new Map();
+export function shardSafeStore(url) {
+  const store = new zarr.FetchStore(url, {useSuffixRequest: true});
+  const orig = store.getRange.bind(store);
+  store.getRange = async (key, range, opts) => {
+    const k = url + key;
+    if (!WHOLE_FILES.has(k)) {
+      try {
+        return await orig(key, range, opts);
+      } catch (e) {
+        if (!("suffixLength" in range)) throw e;
+        console.warn("Suffix range failed, reading the whole file", k, e);
+        WHOLE_FILES.set(k, store.get(key, opts));
+        if (WHOLE_FILES.size > 64) WHOLE_FILES.delete(WHOLE_FILES.keys().next().value);
+      }
+    }
+    const all = await WHOLE_FILES.get(k);
+    if (!all) return undefined;
+    // slice() copies: zarrita views the shard index as BigUint64Array, which needs an aligned buffer
+    return "suffixLength" in range ? all.slice(all.length - range.suffixLength) : all.slice(range.offset, range.offset + range.length);
+  };
+  return store;
+}
+
 function cachedStore(url) {
-  const store = new zarr.FetchStore(url);
+  const store = shardSafeStore(url);
   for (const fn of ["get", "getRange"]) {
     const orig = store[fn].bind(store);
     store[fn] = (...args) => {
@@ -65,15 +98,22 @@ export async function loadZarrForPanel(zarrUrl) {
 
   // we load smallest array. Only need it for min/max values if not in 'omero' metadata
   let datasetIndex = -1;
-  let msWithArray;
+  let arr, multiscale, omero, zarr_version, rfc7;
   try {
-    msWithArray = await omezarr.getMultiscaleWithArray(store, datasetIndex);
+    if (isRfc8Multiscale(zarrJson)) {
+      // draft RFC-8 v3 + RFC-7 (see models/rfc7.js); arrays may live in a sibling group ("../x.zarr/0")
+      ({multiscale, omero, rfc7} = fromRfc8(zarrJson.content));
+      zarr_version = "3";
+      arr = await zarr.open(shardSafeStore(arrayUrl(zarrUrl, multiscale.datasets.at(-1).path)), {kind: "array"});
+    } else {
+      const msWithArray = await omezarr.getMultiscaleWithArray(store, datasetIndex);
+      console.log("msWithArray", msWithArray);
+      ({arr, multiscale, omero, zarr_version} = msWithArray);
+    }
   } catch (error) {
     console.error("Error loading Zarr:", error);
     return {"Error": error.toString()};
   }
-  console.log("msWithArray", msWithArray);
-  const {arr, multiscale, omero, scales, zarr_version} = msWithArray;
   let zarrName = zarrUrl.split("/").pop();
   console.log("multiscale", multiscale);
   if (!multiscale) {
@@ -89,7 +129,8 @@ export async function loadZarrForPanel(zarrUrl) {
   // 'consolidate' the metadata for all arrays
   for (let ds of datasets) {
     let path = ds.path;
-    let ds_array = await omezarr.getArray(store, path, zarr_version);
+    let ds_array = rfc7 ? await zarr.open(shardSafeStore(arrayUrl(zarrUrl, path)), {kind: "array"})
+      : await omezarr.getArray(store, path, zarr_version);
     zarrays[path] = {shape: ds_array.shape, dtype: ds_array.dtype};
   }
   // store under 'arrays' key
@@ -165,10 +206,12 @@ export async function loadZarrForPanel(zarrUrl) {
   // use channel metadata if provided, otherwise default values or values from smallest array
   let channels = _.range(sizeC).map((idx) => {
     let ch = chs ? chs[idx] : null;
-    let mm = [ch?.window?.min ?? minMaxs[idx][0], ch?.window?.max ?? minMaxs[idx][1]];
+    // RFC-7 color_image components: one shared window over the dtype range
+    let rgb = rfc7?.color?.components.includes(idx) && !ch?.window && dtypeRange(dtype);
+    let mm = rgb || [ch?.window?.min ?? minMaxs[idx][0], ch?.window?.max ?? minMaxs[idx][1]];
 
     return {
-      label: ch?.label || "Ch" + idx,
+      label: ch?.label || rfc7?.channels[idx]?.name || "Ch" + idx,
       active: ch?.active !== undefined ? ch.active : true,
       color: ch?.color || default_colors[idx % default_colors.length],
       window: {
@@ -245,6 +288,7 @@ export async function loadZarrForPanel(zarrUrl) {
   if (deltaT.length > 0) {
     n['deltaT'] = deltaT;
   }
+  if (rfc7?.channels.length) n['rfc7'] = rfc7;
 
   // handle pixel sizes if available
   // Use 'scale' from first 'coordinateTransforms' if available
@@ -380,12 +424,12 @@ async function loadZarrChunks(source, attrs, theZ, theT, activeChIndicies, rect,
     return null;
   }
 
-  let storeArrayPath = source + "/" + path;
+  let storeArrayPath = arrayUrl(source, path);
   let arr;
   if (ZARRITA_ARRAY_CACHE[storeArrayPath]) {
     arr = ZARRITA_ARRAY_CACHE[storeArrayPath];
   } else {
-    let store = cachedStore(source + "/" + path);
+    let store = cachedStore(storeArrayPath);
     arr = await zarr.open(store, { kind: "array" });
     ZARRITA_ARRAY_CACHE[storeArrayPath] = arr;
   }

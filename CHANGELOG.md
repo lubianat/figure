@@ -18,6 +18,20 @@ Use upstream's existing `?image=` parameter, which can be repeated. It takes Zar
 `?image=https://…/image.ome.zarr` or `?image=https://commons.wikimedia.org/wiki/File:…`.
 `?file=` stays for figure JSON only. An earlier version of this branch had `?file=` also open Zarr images; that was dropped.
 
+## proto/0.10-rfc7
+
+- **Draft RFC-7 channel metadata** (unstable: RFC-7 and its RFC-8 base are drafts). Opens the example files of
+  [lubianat/rfc7-example](https://github.com/lubianat/rfc7-example), e.g.
+  `?image=https://tiago.bio.br/rfc7-example/data/rfc7_2_bio.zarr`:
+  - the RFC-8 v3 multiscale (`ome.content`, arrays by locator, also in a sibling group such as `../rfc8_image.zarr/0`);
+  - channel names from the RFC-7 channel elements, including the implicit unary axis;
+  - `color_image`: R, G, B shown as one true-color image with one full-range window;
+  - the mock `legacy_omero` extension as rendering settings;
+  - `biochemical_metadata` in the Info tab: entities and roles, linked ids (via Bioregistry), relationships, signal type, labeling.
+- **Sharded Zarr on hosts that gzip** (GitHub Pages): the shard index is now read with a direct suffix range; if the
+  host refuses that cross-origin, the whole shard is read once. Hosts that allow it (EBI) now skip a HEAD per shard.
+- **ome/figure#43** cherry-picked: GitHub release on tag (upstream's workflow; it does not run in this fork).
+
 ## proto/0.8-biostac
 
 - **BioSTAC metadata.** A Zarr URL that is not a BIA study image is looked up in the

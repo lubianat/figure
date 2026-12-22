@@ -5,6 +5,7 @@ import _ from 'underscore';
 import { autoBoost } from "./auto_boost.js";
 import { copyTile, cutTile } from "./tiles.js";
 import { isRfc8Multiscale, fromRfc8, dtypeRange, collectionImages } from "./rfc7.js";
+import { sceneImages, fromV06, isTableUrl, tableCsvUrl, tableImages } from "./collections.js";
 
 // URL of a multiscale's array; RFC-8 paths may step out of the group ("../other.zarr/0")
 // (relative sources resolve against the page, as fetch would)
@@ -82,8 +83,19 @@ function cachedStore(url) {
   return store;
 }
 
-// -> panel JSON, {Error}, or {collection: [Zarr URLs]} for a draft RFC-8 collection (one panel per image)
+// -> panel JSON, {Error}, or {collection: [image URLs]} for a collection (one panel per image):
+// a draft RFC-8 collection, a 0.6 scene, or a BioFile Finder / MoBIE table (CSV or Google Sheet)
 export async function loadZarrForPanel(zarrUrl) {
+
+  if (isTableUrl(zarrUrl)) {
+    try {
+      const rsp = await fetch(tableCsvUrl(zarrUrl));
+      if (!rsp.ok) throw new Error(`${rsp.status} ${rsp.statusText}`);
+      return {collection: tableImages(await rsp.text())};
+    } catch (error) {
+      return {"Error": `Could not read the table: ${error.message}`};
+    }
+  }
 
   // a standalone RFC-8 JSON document: only collections (their images are Zarr groups)
   if (zarrUrl.endsWith(".json")) {
@@ -123,6 +135,9 @@ export async function loadZarrForPanel(zarrUrl) {
   if (zarrJson.plate) {
     return {"Error": "OME-Zarr Plates are not currently supported"};
   }
+  if (zarrJson.scene) {
+    return {collection: sceneImages(zarrJson.scene, arrayUrl(zarrUrl, ""))};
+  }
   if (zarrJson.content?.type === "collection") {
     const base = arrayUrl(zarrUrl, "");   // absolute, ending in "/"
     return {collection: await collectionImages(zarrJson.content, base, getJson, [base.slice(0, -1)])};
@@ -143,6 +158,7 @@ export async function loadZarrForPanel(zarrUrl) {
       const msWithArray = await omezarr.getMultiscaleWithArray(store, datasetIndex);
       console.log("msWithArray", msWithArray);
       ({arr, multiscale, omero, zarr_version} = msWithArray);
+      multiscale = fromV06(multiscale);
     }
   } catch (error) {
     console.error("Error loading Zarr:", error);

@@ -34,6 +34,9 @@ Use upstream's existing `?image=` parameter, which can be repeated. It takes Zar
   the chosen Z range are marked and can't be picked. The limit counts only the projected planes, and exports keep the cap.
 - **Draft RFC-8 collections.** A collection (in a Zarr group, or a standalone `.json`) opens one panel per multiscale
   it references, nested collections included. Inline multiscales and custom node types are skipped.
+- **0.6 scenes and image tables.** A 0.6 `scene` group opens one panel per image it transforms (transforms not
+  applied yet). 0.6 multiscales get their axes and pixel sizes from `coordinateSystems`. A BioFile Finder CSV
+  (`File Path`) or MoBIE table (`uri`, also a Google Sheet link) opens one panel per image; over 20 asks first.
 - **ome/figure#43** cherry-picked: GitHub release on tag (upstream's workflow; it does not run in this fork).
 
 ## proto/0.8-biostac

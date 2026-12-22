@@ -10,7 +10,7 @@ export function scaleWindow(win, factor) {
 }
 
 // Auto contrast: window from the pixels' low/high percentiles (default 0.1% and 99.8%, about Fiji's "Auto").
-// ponytail: fixed percentiles; make them settings if some images need other values.
+// fixed percentiles; make them settings if some images need other values.
 export function percentileWindow(win, data, lo = 0.001, hi = 0.998) {
   // at most ~1M samples (every step-th pixel), so sorting stays fast on big planes
   const step = Math.ceil(data.length / 1e6),

@@ -10,7 +10,8 @@ export const isRfc8Multiscale = (ome) => ome?.content?.type === "multiscale" && 
 export function locatorPath(ref) {
   const custom = ref.steps.find((s) => s.type !== "relative" && s.type !== "zarr");
   if (custom) throw new Error(`Cannot resolve a locator with a "${custom.type}" step`);
-  return ref.steps.flatMap((s) => s.path ?? []).join("/").replace(/^\.\//, "");
+  // non-empty segments, without "." ones, so "./" + "0" is "0", not "/0"
+  return ref.steps.flatMap((s) => (s.path ?? "").split("/")).filter((p) => p && p !== ".").join("/");
 }
 
 // A plain id, or a locator ending in an `id` step
@@ -26,8 +27,10 @@ export function fromRfc8(node) {
   const names = chans.map((e) => e.name);
   const byChannel = (entries = []) => ids.map((id) => entries.find((e) => chRef(e) === id));
 
-  // multiscale -> physical scale, times each array's downsampling; translations ignored (ponytail: figure has no use for them)
-  const ct = node.coordinate_transformations?.[0] ?? {};
+  // multiscale -> physical scale, times each array's downsampling; translations ignored (figure has no use for them)
+  // the transformation whose input is the multiscale itself (RFC-8 v3); first one for older drafts
+  const cts = node.coordinate_transformations ?? [];
+  const ct = cts.find((t) => refId(t.input) === node.id) ?? cts[0] ?? {};
   const s0 = (ct.type === "sequence" ? ct.transformations : [ct]).find((t) => t.type === "scale")?.scale;
   const multiscale = {
     name: node.name,
@@ -43,7 +46,7 @@ export function fromRfc8(node) {
   // mock legacy_omero extension: the old omero block, channels by id
   const rendering = traits.find((t) => String(t.type).endsWith("#legacy_omero"));
   const rendered = byChannel(rendering?.channel_info ?? rendering?.channels);
-  if (rendering && rendered.every((c) => c?.window && c.color)) {
+  if (rendering && rendered.length && rendered.every((c) => c?.window && c.color)) {
     out.omero = { rdefs: rendering.rdefs, channels: rendered.map((c, i) => ({ ...c, label: c.label ?? names[i] })) };
   }
   // color_image: R, G, B shown as one true-color image, one shared window over the dtype range (set by the loader)
@@ -65,6 +68,50 @@ export function fromRfc8(node) {
     return { id, name: names[i], ...(b && { bio: { ..._omit(b, "channel", "channel_ref"), entities: b.entities ?? [] } }) };
   });
   return out;
+}
+
+// Where a node reference points: {url, json} (json: a standalone JSON document, not a Zarr group).
+// base: the location of the referencing document, a URL ending in "/". Only the built-in path steps.
+export function locate(ref, base) {
+  const dir = (u) => u.replace(/\/?$/, "/");
+  let url = base, json = false;
+  for (const s of ref.steps) {
+    if (s.type === "relative") url = new URL(s.path, dir(url)).href;
+    else if (s.type === "zarr") url = s.path ? new URL(s.path, dir(url)).href : url;
+    else if (s.type === "json") json = true;
+    else throw new Error(`Cannot resolve a locator with a "${s.type}" step`);
+  }
+  return { url: url.replace(/\/$/, ""), json };
+}
+
+// RFC-8 collection -> Zarr group URLs of its multiscale node references, nested collections included.
+// Skipped (with a warning): multiscales defined inline, in standalone JSON, or by id; custom node types.
+// fetchJson(url) -> parsed JSON; parents: collection documents above, to stop on cycles
+export async function collectionImages(node, base, fetchJson, parents = []) {
+  const urls = [];
+  for (const n of node.nodes ?? []) {
+    try {
+      if (n.type === "collection" && !n.ref) {
+        urls.push(...(await collectionImages(n, base, fetchJson, parents)));
+      } else if (n.type === "collection") {
+        const { url, json } = locate(n.ref, base);
+        if (parents.includes(url)) throw new Error(`cycle through ${url}`);
+        const doc = await fetchJson(json ? url : url + "/zarr.json");
+        const content = (json ? doc.ome : doc.attributes?.ome)?.content;
+        if (content?.type !== "collection") throw new Error(`${url} is not a collection`);
+        urls.push(...(await collectionImages(content, json ? new URL("./", url).href : url + "/", fetchJson, [...parents, url])));
+      } else if (n.type === "multiscale" && n.ref) {
+        const { url, json } = locate(n.ref, base);
+        if (json) throw new Error("only multiscales in their own Zarr group can be opened");
+        urls.push(url);
+      } else {
+        throw new Error(`unsupported node`);
+      }
+    } catch (e) {
+      console.warn(`RFC-8 collection: skipping node ${n.id} (${n.type}):`, e.message);
+    }
+  }
+  return urls;
 }
 
 const _omit = (o, ...keys) => Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k)));

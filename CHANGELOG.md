@@ -30,6 +30,10 @@ Use upstream's existing `?image=` parameter, which can be repeated. It takes Zar
   - `biochemical_metadata` in the Info tab: entities and roles, linked ids (via Bioregistry), relationships, signal type, labeling.
 - **Sharded Zarr on hosts that gzip** (GitHub Pages): the shard index is now read with a direct suffix range; if the
   host refuses that cross-origin, the whole shard is read once. Hosts that allow it (EBI) now skip a HEAD per shard.
+- **Projections over the byte limit (Zarr).** Pick a lower Resolution in Projection settings: sizes too large for
+  the chosen Z range are marked and can't be picked. The limit counts only the projected planes, and exports keep the cap.
+- **Draft RFC-8 collections.** A collection (in a Zarr group, or a standalone `.json`) opens one panel per multiscale
+  it references, nested collections included. Inline multiscales and custom node types are skipped.
 - **ome/figure#43** cherry-picked: GitHub release on tag (upstream's workflow; it does not run in this fork).
 
 ## proto/0.8-biostac

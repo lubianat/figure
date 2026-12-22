@@ -4,7 +4,7 @@ import { slice } from "zarrita";
 import _ from 'underscore';
 import { autoBoost } from "./auto_boost.js";
 import { copyTile, cutTile } from "./tiles.js";
-import { isRfc8Multiscale, fromRfc8, dtypeRange } from "./rfc7.js";
+import { isRfc8Multiscale, fromRfc8, dtypeRange, collectionImages } from "./rfc7.js";
 
 // URL of a multiscale's array; RFC-8 paths may step out of the group ("../other.zarr/0")
 // (relative sources resolve against the page, as fetch would)
@@ -16,30 +16,44 @@ const ZARR_DATA_CACHE = {};
 
 // Raw store reads (shard indexes + chunk bytes), shared across renders, so changing Z
 // or projection re-decodes chunks already downloaded instead of fetching them again.
-// ponytail: FIFO by entry count; byte-size LRU if memory bites
+// FIFO by entry count; byte-size LRU if memory bites
 const READ_CACHE = new Map();
 const READ_CACHE_MAX = 500;
 // Sharded reads start with a suffix range (the shard index). zarrita does it as HEAD + range, which breaks
 // on hosts that gzip (GitHub Pages: HEAD gives the compressed length). So: ask for the suffix directly
-// ("bytes=-N"); if that fails (cross-origin, the host refuses the CORS preflight it needs), download
-// the whole shard once and serve its ranges from memory.
-// ponytail: whole-shard fallback, fine for small demo shards; a host that allows "Range" preflights never hits it
+// ("bytes=-N"). If that fails (the host refuses the CORS preflight a suffix range needs):
+// - small files (<= WHOLE_FILE_MAX): download the whole file once, serve its ranges from memory;
+// - larger ones: zarrita's HEAD + range, as before (right on any host that doesn't gzip);
+// - unknown size (no Content-Length, or the HEAD fails): the whole file, the read that is right everywhere.
+// (Content-Encoding isn't readable cross-origin, so a big gzipped file still takes HEAD + range.)
+// FIFO of 64 whole files; byte-size limit if memory bites
 const WHOLE_FILES = new Map();
+const WHOLE_FILE_MAX = 16 * 2 ** 20;
 export function shardSafeStore(url) {
   const store = new zarr.FetchStore(url, {useSuffixRequest: true});
-  const orig = store.getRange.bind(store);
+  const plain = new zarr.FetchStore(url);              // HEAD + range
+  const suffixRead = store.getRange.bind(store);
+  const rawGet = store.get.bind(store);                // not cachedStore's wrapper: whole files live in WHOLE_FILES only
   store.getRange = async (key, range, opts) => {
     const k = url + key;
     if (!WHOLE_FILES.has(k)) {
       try {
-        return await orig(key, range, opts);
+        return await suffixRead(key, range, opts);
       } catch (e) {
         if (!("suffixLength" in range)) throw e;
-        console.warn("Suffix range failed, reading the whole file", k, e);
-        const p = store.get(key, opts);
-        p.catch(() => WHOLE_FILES.delete(k));   // don't cache failures
-        WHOLE_FILES.set(k, p);
-        if (WHOLE_FILES.size > 64) WHOLE_FILES.delete(WHOLE_FILES.keys().next().value);
+        // a concurrent read of the same file may have started the download meanwhile
+        if (!WHOLE_FILES.has(k)) {
+          const size = await fetch(arrayUrl(url, key.replace(/^\//, "")), {method: "HEAD"})
+            .then(r => r.ok ? Number(r.headers.get("Content-Length") ?? NaN) : NaN, () => NaN);
+          if (size > WHOLE_FILE_MAX && !WHOLE_FILES.has(k)) return plain.getRange(key, range, opts);
+          if (!WHOLE_FILES.has(k)) {
+            console.warn("Suffix range refused, reading the whole file", k);
+            const p = rawGet(key, opts);
+            p.catch(() => WHOLE_FILES.delete(k));   // don't cache failures
+            WHOLE_FILES.set(k, p);
+            if (WHOLE_FILES.size > 64) WHOLE_FILES.delete(WHOLE_FILES.keys().next().value);
+          }
+        }
       }
     }
     const all = await WHOLE_FILES.get(k);
@@ -68,7 +82,20 @@ function cachedStore(url) {
   return store;
 }
 
+// -> panel JSON, {Error}, or {collection: [Zarr URLs]} for a draft RFC-8 collection (one panel per image)
 export async function loadZarrForPanel(zarrUrl) {
+
+  // a standalone RFC-8 JSON document: only collections (their images are Zarr groups)
+  if (zarrUrl.endsWith(".json")) {
+    try {
+      const content = (await getJson(zarrUrl)).ome?.content;
+      if (content?.type !== "collection") return {"Error": "Only RFC-8 collections can be opened from a .json file"};
+      const url = new URL(zarrUrl, globalThis.location?.href).href;
+      return {collection: await collectionImages(content, new URL("./", url).href, getJson, [url])};
+    } catch (error) {
+      return {"Error": error.toString()};
+    }
+  }
 
   // first check if we have a zarr image...
   let zarrJson;
@@ -96,8 +123,12 @@ export async function loadZarrForPanel(zarrUrl) {
   if (zarrJson.plate) {
     return {"Error": "OME-Zarr Plates are not currently supported"};
   }
+  if (zarrJson.content?.type === "collection") {
+    const base = arrayUrl(zarrUrl, "");   // absolute, ending in "/"
+    return {collection: await collectionImages(zarrJson.content, base, getJson, [base.slice(0, -1)])};
+  }
 
-  let store = new zarr.FetchStore(zarrUrl);
+  let store = shardSafeStore(zarrUrl);
 
   // we load smallest array. Only need it for min/max values if not in 'omero' metadata
   let datasetIndex = -1;
@@ -390,7 +421,8 @@ async function loadZarrChunks(source, attrs, theZ, theT, activeChIndicies, rect,
   for (let i = 0; i < cropSizes.length; i++) {
     // if we've gone small enough, or at last one...
     if (cropSizes[i] <= targetSize || i == cropSizes.length - 1) {
-      if (Math.abs(cropSizes[i] - targetSize) < Math.abs(cropSizes[Math.max(0, i - 1)] - targetSize)) {
+      // projections: never above targetSize, the cap the byte-limit check counts on
+      if ((zProjection && cropSizes[i] <= targetSize) || Math.abs(cropSizes[i] - targetSize) < Math.abs(cropSizes[Math.max(0, i - 1)] - targetSize)) {
         path = paths[i];
         targetScale = dsScales[i];
       } else {

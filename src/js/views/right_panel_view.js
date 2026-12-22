@@ -46,7 +46,7 @@
             new RoisFormView({model: this.model});
         },
 
-        // ponytail: single panels Zarr only; OMERO panels could use render_image_region later.
+        // single panels Zarr only; OMERO panels could use render_image_region later.
         export_panel_png: async function() {
             const m = this.model.getSelected().first(),
                 group = this.model.getSelectedGroup();
@@ -1481,6 +1481,7 @@
             "keyup .proj-z-start-num, .proj-z-end-num": function(e) { if (e.key === "Enter") this.apply_projection(true); },
             "input .proj-z-start, .proj-z-end": "show_proj_z_range",
             "input .proj-z-start-num, .proj-z-end-num": "type_proj_z_range",
+            "input .proj-z-start, .proj-z-end, .proj-z-start-num, .proj-z-end-num": "update_proj_size_fits",
             "click .flipping_vertical": "flipping_vertical",
             "click .flipping_horizontal": "flipping_horizontal",
             "input .rotation-slider": "rotation_input",
@@ -1581,6 +1582,7 @@
 
         // Turn projection on with all options from the dropdown, or off
         apply_projection: function(enabled) {
+            if (enabled && this.$('.proj-apply').prop('disabled')) return;   // no resolution fits the byte limit
             Dropdown.getOrCreateInstance(this.$('.proj-settings')[0]).hide();
             const type = this.$('.proj-type').val();
             const size = this.$('.proj-max-size').val();
@@ -1596,6 +1598,32 @@
                     m.set({z_start: Math.min(z_start, maxZ), z_end: Math.min(z_end, maxZ)});
                 }
             });
+        },
+
+        // Zarr resolutions whose projection of the menu's Z range fits MAX_PROJECTION_BYTES_ZARR for every panel
+        proj_size_fits: function(size) {
+            const z0 = parseInt(this.$('.proj-z-start').val()), z1 = parseInt(this.$('.proj-z-end').val()),
+                count = isNaN(z0) ? undefined : Math.abs(z1 - z0) + 1;
+            return this.models.every(m => !m.isMaxProjectionBytesExceeded(size || null, count && Math.min(count, m.get('sizeZ'))));
+        },
+
+        // Z range changed in the menu: mark sizes that no longer fit; Project only when one does
+        update_proj_size_fits: function() {
+            const opts = this.$('.proj-max-size option').toArray();
+            opts.forEach(o => {
+                const fits = this.proj_size_fits(o.value);
+                o.disabled = !fits;
+                o.textContent = (o.value || 'Auto') + (fits ? '' : ' (too large)');
+            });
+            const sel = this.$('.proj-max-size')[0];
+            if (sel?.selectedOptions[0]?.disabled) {
+                const best = opts.filter(o => o.value && !o.disabled).at(-1);
+                if (best) sel.value = best.value;
+            }
+            const none = !opts.some(o => !o.disabled);
+            this.$('.proj-apply').prop('disabled', none);
+            // the toggle turns projection on with these settings
+            if (none && !this.models.allTrue('z_projection')) this.$('.z-projection-toggle').prop('disabled', true);
         },
 
         // slider -> boxes (1-based)
@@ -1668,6 +1696,7 @@
                     proj_z_end: z_projection ? first.get('z_end') : first.get('sizeZ') - 1,
                     'z_projection': z_projection});
                 this.$el.html(html);
+                if (any_zarr) this.update_proj_size_fits();
             }
             this.loadButtonState();
             return this;

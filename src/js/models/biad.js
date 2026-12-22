@@ -1,5 +1,5 @@
 // BioImage Archive (BIA) metadata for panels loaded from BIA OME-Zarr URLs.
-// ponytail: alpha API may change; endpoints kept here in one place.
+// alpha API may change; endpoints kept here in one place.
 const BIA_IMAGE_SEARCH = "https://alpha.bioimagearchive.org/search/v1/website/browse/image";
 const BIOSTUDIES_STUDY = "https://www.ebi.ac.uk/biostudies/api/v1/studies/";
 const BIOSTUDIES_PAGE = "https://www.ebi.ac.uk/biostudies/BioImages/studies/";

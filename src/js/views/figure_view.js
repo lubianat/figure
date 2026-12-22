@@ -148,7 +148,7 @@
 
             this.listenTo(this.model, 'change:loading_count', this.renderLoadingSpinner);
 
-            // ponytail: group labels move on drop, not live while dragging
+            // group labels move on drop, not live while dragging
             this.renderGroups = _.debounce(this.renderGroups, 10);
             this.listenTo(this.model, 'change:groups change:page_color', this.renderGroups);
             this.listenTo(this.model.panels, 'add remove change:x change:y change:width change:height change:group_id change:labels change:border', this.renderGroups);

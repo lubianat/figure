@@ -1,12 +1,45 @@
 // node src/js/models/rfc7.check.mjs  (reads the examples from tiago.bio.br/rfc7-example)
 import assert from "node:assert";
-import { isRfc8Multiscale, fromRfc8, locatorPath, dtypeRange } from "./rfc7.js";
+import { isRfc8Multiscale, fromRfc8, locatorPath, dtypeRange, locate, collectionImages } from "./rfc7.js";
 
 const B = "https://tiago.bio.br/rfc7-example/data/";
 const ome = async (n) => (await (await fetch(B + n + "/zarr.json")).json()).attributes.ome;
 
 assert.equal(locatorPath({steps: [{type: "relative", path: "../rfc8_image.zarr/0"}, {type: "zarr"}]}), "../rfc8_image.zarr/0");
 assert.equal(locatorPath({steps: [{type: "zarr", path: "./0"}]}), "0");
+assert.equal(locatorPath({steps: [{type: "relative", path: "./"}, {type: "zarr", path: "0"}]}), "0");
+assert.equal(locatorPath({steps: [{type: "relative", path: "../x.zarr/"}, {type: "zarr", path: "0"}]}), "../x.zarr/0");
+// legacy_omero without channel elements: no empty omero block (it would skip the min/max read)
+assert.equal(fromRfc8({type: "multiscale", coordinate_systems: [{axes: [{name: "y"}, {name: "x"}]}], data: [{ref: {steps: [{type: "zarr", path: "0"}]}}],
+  traits: [{type: "https://example.org/legacy-omero#legacy_omero", channels: []}]}).omero, undefined);
+// RFC-8 v3: the multiscale's own transformation, not just the first one
+const ms = (cts) => fromRfc8({type: "multiscale", id: "m", coordinate_systems: [{axes: [{name: "y"}, {name: "x"}]}],
+  data: [{ref: {steps: [{type: "zarr", path: "0"}]}}], coordinate_transformations: cts}).multiscale.datasets[0].coordinateTransformations[0].scale;
+const idRef = (id) => ({steps: [{type: "id", id}]});
+assert.deepEqual(ms([{type: "scale", scale: [9, 9], input: idRef("cs"), output: idRef("o")}, {type: "scale", scale: [2, 3], input: idRef("m"), output: idRef("cs")}]), [2, 3]);
+
+// collections: locators, nesting, standalone JSON, cycles, unsupported nodes skipped
+const B8 = "https://h.org/c.zarr/";
+assert.deepEqual(locate({steps: [{type: "zarr", path: "./raw"}]}, B8), {url: "https://h.org/c.zarr/raw", json: false});
+assert.deepEqual(locate({steps: [{type: "relative", path: "../g.json"}, {type: "json"}]}, B8), {url: "https://h.org/g.json", json: true});
+assert.deepEqual(locate({steps: [{type: "relative", path: "../x.zarr"}, {type: "zarr", path: "s"}]}, B8), {url: "https://h.org/x.zarr/s", json: false});
+assert.throws(() => locate(idRef("1"), B8));
+const docs = {
+  "https://h.org/g.json": {ome: {content: {type: "collection", id: "1", nodes: [
+    {type: "multiscale", id: "2", ref: {steps: [{type: "relative", path: "./far.zarr"}, {type: "zarr"}]}},
+    {type: "collection", id: "3", ref: {steps: [{type: "relative", path: "./c.zarr"}, {type: "zarr"}]}}]}}},   // cycle
+};
+const fetchJson = async (u) => { if (!docs[u]) throw new Error("404 " + u); return docs[u]; };
+const root = {type: "collection", id: "1", nodes: [
+  {type: "multiscale", id: "2", ref: {steps: [{type: "zarr", path: "raw"}]}},
+  {type: "collection", id: "3", nodes: [{type: "multiscale", id: "4", ref: {steps: [{type: "zarr", path: "seg/nuclei"}]}}]},
+  {type: "multiscale", id: "5", data: []},                                   // inline: skipped
+  {type: "https://ex.org/x#table", id: "6"},                                 // custom: skipped
+  {type: "collection", id: "7", ref: {steps: [{type: "relative", path: "../g.json"}, {type: "json"}]}},
+]};
+assert.deepEqual(await collectionImages(root, B8, fetchJson, ["https://h.org/c.zarr"]),
+  ["https://h.org/c.zarr/raw", "https://h.org/c.zarr/seg/nuclei", "https://h.org/far.zarr"]);
+
 assert.deepEqual(dtypeRange("uint8"), [0, 255]);
 assert.deepEqual(dtypeRange("int16"), [-32768, 32767]);
 assert.deepEqual(dtypeRange("float32"), [0, 1]);

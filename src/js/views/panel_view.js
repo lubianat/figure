@@ -101,7 +101,7 @@
             await img.decode();
             try {
                 // Labels can sit outside the panel: grow the capture box to every leaf element.
-                // ponytail: leaf bounding boxes; rotated vertical labels may be slightly loose
+                // leaf bounding boxes; rotated vertical labels may be slightly loose
                 const box = this.el.getBoundingClientRect(),
                     z = box.width / this.el.offsetWidth;   // canvas zoom
                 let x0 = box.left, y0 = box.top, x1 = box.right, y1 = box.bottom;

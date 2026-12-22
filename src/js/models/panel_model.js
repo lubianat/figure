@@ -965,14 +965,24 @@
         },
 
         // Does sizeXYZ, pixelType and Channels exceed MAX_PROJECTION_BYTES?
-        isMaxProjectionBytesExceeded: function() {
+        // maxSize: Zarr projection resolution cap (px, longest side); defaults to the panel's proj_max_size
+        // sizeZ: planes to project; defaults to the current range while projecting, else the whole stack
+        isMaxProjectionBytesExceeded: function(maxSize = this.get('proj_max_size'), sizeZ) {
             let bytes_per_pixel = 4;
             if (this.get("pixel_range")) {
                 bytes_per_pixel = Math.ceil(Math.log2(this.get("pixel_range")[1]) / 8.0);
             }
             let sizeC = this.get("channels").length;
-            let sizeXYZ = this.get('orig_width') * this.get('orig_height') * this.get('sizeZ');
-            let total_bytes = bytes_per_pixel * sizeC * sizeXYZ;
+            // (normalizeZProjectionBounds sets z_start/z_end to 0 when projection is off: not a range then)
+            if (sizeZ === undefined) {
+                sizeZ = this.get('z_projection') ? Math.abs(this.get('z_end') - this.get('z_start')) + 1 : this.get('sizeZ');
+            }
+            let sizeXY = this.get('orig_width') * this.get('orig_height');
+            // Capped Zarr projections read a pyramid level no larger than maxSize (see loadZarrChunks)
+            if (this.get('zarr') && maxSize) {
+                sizeXY = Math.min(sizeXY, maxSize * maxSize);
+            }
+            let total_bytes = bytes_per_pixel * sizeC * sizeXY * sizeZ;
             return total_bytes > (this.get('zarr') ? MAX_PROJECTION_BYTES_ZARR : MAX_PROJECTION_BYTES);
         },
 
@@ -1170,7 +1180,7 @@
         },
 
         // Auto contrast (Zarr): each active channel's window from the pixels the panel is rendered from
-        // (current Z/T or projection). ponytail: whole rendered region, not just the part in view.
+        // (current Z/T or projection). whole rendered region, not just the part in view.
         auto_contrast: async function() {
             const chs = this.get('channels'),
                 idx = chs.map((c, i) => c.active ? i : -1).filter(i => i >= 0),
@@ -1183,6 +1193,10 @@
 
         // PNG data URL of a region (default: the panel's exact viewport) at targetSize (default: native). Zarr only.
         get_zarr_full_res_src: function(rect = this.getViewportAsRect(), targetSize = Math.max(rect.width, rect.height)) {
+            // export too: a projection may only fit the byte limit at its capped resolution
+            if (this.get('z_projection') && this.get('proj_max_size')) {
+                targetSize = Math.min(targetSize, this.get('proj_max_size'));
+            }
             return renderZarrToSrc(this.get('imageId'), this.get('zarr'), this.get('theZ'), this.get('theT'), this.get('channels'),
                 rect, targetSize,
                 this.get('z_projection') ? {start: this.get('z_start'), end: this.get('z_end'), type: this.get('z_projection_type')} : null,

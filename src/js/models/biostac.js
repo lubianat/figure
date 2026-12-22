@@ -4,7 +4,7 @@
 import { asyncBufferFromUrl, cachedAsyncBuffer, parquetReadObjects } from "hyparquet";
 import { compressors } from "hyparquet-compressors";
 
-// ponytail: fixed catalog; make it configurable when there is a second one
+// fixed catalog; make it configurable when there is a second one
 export const BIOSTAC_INDEX = "https://huggingface.co/buckets/tiagolubiana/RO-BioSTAC_demo/resolve/challenge/items-by-url.parquet";
 const COLUMNS = ["url_key", "title", "description", "study", "license", "license_url", "bioimage:source",
   "bioimage:organism", "bioimage:imaging_method", "date_published", "origin_url"];

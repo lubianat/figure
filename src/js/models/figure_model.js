@@ -635,6 +635,13 @@
             this.set('loading_count', this.get('loading_count') + 1);
 
             let panel_json = await loadZarrForPanel(zarrUrl);
+            // draft RFC-8 collection: add each of its images
+            if (panel_json.collection?.length) {
+                this.set('loading_count', this.get('loading_count') - 1);
+                this.addImages(panel_json.collection);
+                return;
+            }
+            if (panel_json.collection) panel_json = {Error: "No images that can be opened in this RFC-8 collection"};
             if (!panel_json.Error) {
                 const biad = await fetchBiadMetadata(zarrUrl);
                 if (biad) panel_json.biad = biad;

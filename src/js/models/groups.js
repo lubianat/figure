@@ -1,5 +1,5 @@
 // Panel groups: panels share a `group_id`; figure.groups = [{id, labels}].
-// ponytail: no nested groups; grouping again replaces a panel's group.
+// no nested groups; grouping again replaces a panel's group.
 
 export function newGroupId() {
   return "g" + Math.random().toString(36).slice(2, 10);
@@ -17,7 +17,7 @@ export function panelsBBox(panels) {
 const SPACER = 5;  // between labels and panel edge, as in figure_to_pdf.js computeLabelDraws
 
 // How far a panel's outside labels (top, bottom, left, right, leftvert, rightvert) reach beyond each edge, in pt.
-// ponytail: horizontal left/right label width estimated at 0.6 em per character; measure text if that's too rough
+// horizontal left/right label width estimated at 0.6 em per character; measure text if that's too rough
 export function labelReach(p) {
   const b = p.border?.showBorder ? p.border.strokeWidth : 0,
     by = (pos) => (p.labels || []).filter((l) => l.position === pos),

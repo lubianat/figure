@@ -3,7 +3,7 @@
 // The panel keeps `web: {src, source, page, title, description, author, credit, license: {label, uri}, date, attribution}`.
 const COMMONS_API = "https://commons.wikimedia.org/w/api.php";
 const INAT_API = "https://api.inaturalist.org/v1/observations/";
-const MAX_SIZE = 3000;  // ponytail: panel src is an in-memory data URL; raise for print-size exports
+const MAX_SIZE = 3000;  // panel src is an in-memory data URL; raise for print-size exports
 
 const COMMONS_PAGE_RE = /\/\/commons\.(?:m\.)?wikimedia\.org\/wiki\/(File:[^?#]+)/;
 const COMMONS_UPLOAD_RE = /\/\/upload\.wikimedia\.org\/wikipedia\/commons\/(?:thumb\/)?[0-9a-f]\/[0-9a-f]{2}\/([^/?#]+)/;
@@ -37,7 +37,7 @@ export function isWebImageUrl(url) {
   }
 }
 
-// ponytail: regex strip is enough for Commons' simple extmetadata HTML; DOMParser if it isn't
+// regex strip is enough for Commons' simple extmetadata HTML; DOMParser if it isn't
 const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'", nbsp: " " };
 export function stripHtml(s) {
   return String(s ?? "").replace(/<[^>]*>/g, "").replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (_, e) => ENTITIES[e])
@@ -76,7 +76,7 @@ export function inatPhotos(obs) {
   const t = obs.taxon || {};
   const title = t.preferred_common_name ? `${t.preferred_common_name} (${t.name})` : (t.name || obs.species_guess || "");
   return (obs.photos || []).map((ph) => ({
-    src: ph.url.replace("/square.", "/large."),  // 1024 px; ponytail: "original" if print-size exports need it
+    src: ph.url.replace("/square.", "/large."),  // 1024 px; "original" if print-size exports need it
     thumb: ph.url.replace("/square.", "/small."),
     source: "iNaturalist",
     page: `https://www.inaturalist.org/observations/${obs.id}`,
@@ -121,7 +121,7 @@ export async function fetchWebImage(url) {
     return photos;  // an array: the caller lets the user pick
   }
   if (inat?.photo) {
-    // ponytail: the public API can't look up a photo's observation, so a bare photo URL has no credit/licence
+    // the public API can't look up a photo's observation, so a bare photo URL has no credit/licence
     return { src: url, source: "iNaturalist", page: `https://www.inaturalist.org/photos/${inat.photo}`,
       title: `iNaturalist photo ${inat.photo}`, author: "see the photo page" };
   }

@@ -12,8 +12,9 @@
         </button>
 
     </div>
-    <% var proj_disabled = (!z_projection && proj_bytes_exceeded) || z_projection_disabled,
-        proj_title = proj_disabled_reason || (proj_bytes_exceeded ? 'Exceeds MAX_PROJECTION_BYTES: ' + max_projection_bytes : (z_projection ? 'Turn projection off' : 'Project Z')); %>
+    <%/* Zarr: sizes that fit are worked out in the view (update_proj_size_fits) */%>
+    <% var proj_disabled = (!z_projection && proj_bytes_exceeded && !any_zarr) || z_projection_disabled,
+        proj_title = proj_disabled_reason || (proj_bytes_exceeded ? 'Exceeds MAX_PROJECTION_BYTES: ' + max_projection_bytes + (any_zarr ? '. Pick a lower Resolution in Projection settings' : '') : (z_projection ? 'Turn projection off' : 'Project Z')); %>
     <%/* title on the group too: disabled buttons don't show tooltips in every browser */%>
     <div class="btn-group image-display-options projection-options" title="<%- proj_title %>">
         <button type="button" class="btn btn-outline-secondary btn-sm z-projection z-projection-toggle
@@ -42,7 +43,7 @@
             </div>
             <% } %>
             <% if (any_zarr) { %>
-            <%/* ponytail: Zarr only; OMERO panels are rendered server-side, intmax only */%>
+            <%/* Zarr only; OMERO panels are rendered server-side, intmax only */%>
             <label class="d-block mb-1">Type
                 <select class="form-select form-select-sm proj-type">
                     <% if (!proj_type) { %><option value="" selected>-</option><% } %>

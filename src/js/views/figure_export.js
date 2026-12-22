@@ -1,7 +1,7 @@
 // PNG export drawn from the model, not from the DOM: a list of draw operations goes to a <canvas>.
 // PDF export is src/js/export/figure_to_pdf.js (jsPDF); this adds PNG next to it.
 // Layout follows Figure_To_Pdf.py (draw_labels, draw_scalebar), so exports match the script.
-// ponytail: no colorbars; add a 'colorbar' op porting draw_colorbar if needed.
+// no colorbars; add a 'colorbar' op porting draw_colorbar if needed.
 import * as marked from "marked";
 import DOMPurify from "dompurify";
 import { scalebarsOf } from "../models/exm.js";
@@ -223,7 +223,7 @@ function opsBounds(ctx, ops) {
 }
 
 // Text runs start at (x, y) = top of the text box, advancing along the rotated x axis.
-// ponytail: baseline at 0.8 * font size below the top, both backends; fine for Helvetica.
+// baseline at 0.8 * font size below the top, both backends; fine for Helvetica.
 export function layoutText(o, measure) {
     const widths = o.segs.map(measure),
         total = widths.reduce((a, b) => a + b, 0),
